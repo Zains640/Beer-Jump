@@ -1,0 +1,21 @@
+name: apk
+on: [push, workflow_dispatch]
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 20 }
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: 21 }
+      - run: mkdir -p www && mv index.html p1.png p2.png p3.png p4.png b1.png b2.png www/
+      - run: npm i @capacitor/core @capacitor/cli @capacitor/android
+      - run: npx cap init Bierjagd ai.venice.bierjagd --web-dir=www
+      - run: npx cap add android
+      - run: npx cap sync android
+      - run: cd android && chmod +x gradlew && ./gradlew assembleDebug
+      - uses: actions/upload-artifact@v4
+        with:
+          name: bierjagd
+          path: android/app/build/outputs/apk/debug/app-debug.apk
