@@ -27,6 +27,17 @@ canvas{width:min(100%,calc(100vh * 16 / 9));height:auto;aspect-ratio:16/9;displa
 <div class="btn" id="jump">SPRUNG</div>
 <script>
 const cvs=document.getElementById('c'),ctx=cvs.getContext('2d');
+ if(!CanvasRenderingContext2D.prototype.roundRect){
+ CanvasRenderingContext2D.prototype.roundRect=function(x,y,w,h,r){
+  const rr=Math.min(typeof r==='number'?r:(r[0]||0),w/2,h/2);
+  this.moveTo(x+rr,y);
+  this.arcTo(x+w,y,x+w,y+h,rr);
+  this.arcTo(x+w,y+h,x,y+h,rr);
+  this.arcTo(x,y+h,x,y,rr);
+  this.arcTo(x,y,x+w,y,rr);
+  this.closePath();return this;
+ };
+ }
 const W=960,H=540,GRAV=.85,MAXFALL=17,MOVE=4.4,JUMPV=-14.6,DJUMPV=-12.6;
 const GROUND_Y=460;
 
@@ -124,7 +135,7 @@ const LEVELS=[
 ];
 
 let state='menu',lvl=0,beers=0,lives=3,ready=false,best=0;
-let pl,cam,boss,parts=[],floats=[],shake=0,tick=0,goal=null;
+let pl,cam={x:0},boss,parts=[],floats=[],shake=0,tick=0,goal=null;
 let plats=[],beerList=[],enemyList=[];
 const keys={};
 try{best=+(localStorage.getItem('bierjagd_best')||0);}catch(e){}
