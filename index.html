@@ -27,7 +27,7 @@ canvas{width:min(100%,calc(100vh * 16 / 9));height:auto;aspect-ratio:16/9;displa
 <div class="btn" id="jump">SPRUNG</div>
 <script>
 const cvs=document.getElementById('c'),ctx=cvs.getContext('2d');
- if(!CanvasRenderingContext2D.prototype.roundRect){
+if(!CanvasRenderingContext2D.prototype.roundRect){
  CanvasRenderingContext2D.prototype.roundRect=function(x,y,w,h,r){
   const rr=Math.min(typeof r==='number'?r:(r[0]||0),w/2,h/2);
   this.moveTo(x+rr,y);
@@ -37,7 +37,7 @@ const cvs=document.getElementById('c'),ctx=cvs.getContext('2d');
   this.arcTo(x,y,x+w,y,rr);
   this.closePath();return this;
  };
- }
+}
 const W=960,H=540,GRAV=.85,MAXFALL=17,MOVE=4.4,JUMPV=-14.6,DJUMPV=-12.6;
 const GROUND_Y=460;
 
@@ -55,9 +55,12 @@ const SRC={
   {f:'p4.png',id:'I1Ql4Gx7PG9Mzo.3'}],
  boss:[
   {f:'b1.png',id:'oidZRF4ZEe7yRz.0'},
-  {f:'b2.png',id:'oidZRF4ZEe7yRz.1'}]
+  {f:'b2.png',id:'oidZRF4ZEe7yRz.1'}],
+ enemy:[
+  {f:'e1.png',id:'H_FhEkFE-PS3Th.0'},
+  {f:'e2.png',id:'H_FhEkFE-PS3Th.1'}]
 };
-const SPR={player:[],boss:[]};
+const SPR={player:[],boss:[],enemy:[]};
 
 function rawLoad(e,cors){
  return new Promise(res=>{
@@ -134,7 +137,7 @@ const LEVELS=[
  {w:1400,g:[[0,1400]],f:[[300,320,140],[960,320,140]],b:[[240,230],[1140,230]],e:[],boss:true}
 ];
 
-let state='menu',lvl=0,beers=0,lives=3,ready=false,best=0;
+let state='menu',lvl=0,beers=0,lives=3,ready=false,best=0,lock=0;
 let pl,cam={x:0},boss,parts=[],floats=[],shake=0,tick=0,goal=null;
 let plats=[],beerList=[],enemyList=[];
 const keys={};
@@ -144,7 +147,7 @@ function resetPlayer(x){pl={x,y:GROUND_Y-72,w:38,h:72,vx:0,vy:0,grounded:false,j
 
 function startLevel(i){
  lvl=i;const L=LEVELS[i];
- plats=[];beerList=[];enemyList=[];parts=[];floats=[];boss=null;shake=0;
+ plats=[];beerList=[];enemyList=[];parts=[];floats=[];boss=null;shake=0;lock=0;
  L.g.forEach(s=>plats.push({x:s[0],y:GROUND_Y,w:s[1]-s[0],h:80,ground:true}));
  L.f.forEach(s=>plats.push({x:s[0],y:s[1],w:s[2],h:22,ground:false}));
  L.b.forEach(s=>beerList.push({x:s[0],y:s[1],got:false,ph:Math.random()*6.28}));
@@ -161,7 +164,7 @@ addEventListener('keydown',e=>{
  if(e.code==='ArrowLeft'||e.code==='KeyA')setKey('L',true);
  if(e.code==='ArrowRight'||e.code==='KeyD')setKey('R',true);
  if(e.code==='Space'||e.code==='ArrowUp'||e.code==='KeyW'){setKey('J',true);doJump();}
- if(e.code==='Enter'&&state!=='play')advance();
+ if(e.code==='Enter'&&state!=='play')doJump();
 });
 addEventListener('keyup',e=>{
  if(e.code==='ArrowLeft'||e.code==='KeyA')setKey('L',false);
@@ -175,17 +178,15 @@ function bindBtn(el,down,up){
 bindBtn(document.getElementById('bl'),()=>setKey('L',true),()=>setKey('L',false));
 bindBtn(document.getElementById('br'),()=>setKey('R',true),()=>setKey('R',false));
 bindBtn(document.getElementById('jump'),()=>doJump());
+cvs.addEventListener('pointerdown',e=>{e.preventDefault();doJump();});
 
 function doJump(){
  if(state==='menu'){startLevel(0);return;}
+ if(state==='clear'){if(lock<=0)startLevel(lvl+1);return;}
+ if(state==='over'||state==='win'){if(lock<=0){lives=3;beers=0;state='menu';}return;}
  if(state!=='play'||!pl.alive)return;
  if(pl.grounded){pl.vy=JUMPV;pl.grounded=false;pl.jumps=1;sfx('jump');}
  else if(pl.jumps<2){pl.vy=DJUMPV;pl.jumps=2;sfx('djump');burst(pl.x+pl.w/2,pl.y+pl.h,7,'#ffe6a8');}
-}
-function advance(){
- if(state==='menu'){startLevel(0);return;}
- if(state==='clear'){startLevel(lvl+1);return;}
- if(state==='win'||state==='over'){lives=3;beers=0;state='menu';return;}
 }
 
 function burst(x,y,n,c){for(let i=0;i<n;i++)parts.push({x,y,vx:(Math.random()-.5)*6,vy:-Math.random()*5-1,life:34,col:c,r:2+Math.random()*3});}
@@ -194,6 +195,7 @@ function hits(a,b){return a.x<b.x+b.w&&a.x+a.w>b.x&&a.y<b.y+b.h&&a.y+a.h>b.y;}
 
 function update(){
  tick++;
+ if(lock>0)lock--;
  if(shake>0)shake*=.88;
  parts=parts.filter(p=>{p.x+=p.vx;p.y+=p.vy;p.vy+=.32;p.life--;return p.life>0;});
  floats=floats.filter(f=>{f.y-=.85;f.life--;return f.life>0;});
@@ -230,7 +232,7 @@ function update(){
 
  for(const e of enemyList){
   if(!e.alive)continue;
-  e.x+=e.vx;e.anim+=.2;
+  e.x+=e.vx;e.anim+=.22;
   if(e.x<e.left){e.x=e.left;e.vx=Math.abs(e.vx);}
   if(e.x+e.w>e.right){e.x=e.right-e.w;e.vx=-Math.abs(e.vx);}
   if(hits(pl,e)){
@@ -267,13 +269,13 @@ function update(){
     boss.hp--;boss.inv=70;pl.vy=-15;pl.jumps=0;shake=14;sfx('bosshit');
     burst(boss.x+boss.w/2,boss.y+10,18,'#ff9ad0');
     floatTxt(boss.x+boss.w/2,boss.y,'TREFFER!','#ff9ad0');
-    if(boss.hp<=0){sfx('win');state='win';}
+    if(boss.hp<=0){sfx('win');state='win';lock=45;}
    } else hurt();
   }
  }
 
  if(!boss&&hits(pl,goal)){
-  sfx('win');state='clear';
+  sfx('win');state='clear';lock=45;
   if(lvl+1>best){best=lvl+1;try{localStorage.setItem('bierjagd_best',best);}catch(e){}}
  }
  if(pl.y>H+160)hurt(true);
@@ -286,7 +288,7 @@ function hurt(fell){
  if(pl.hurt>0&&!fell)return;
  lives--;shake=16;sfx('hurt');
  burst(pl.x+pl.w/2,pl.y+pl.h/2,14,'#ff6b8a');
- if(lives<=0){pl.alive=false;state='over';sfx('lose');return;}
+ if(lives<=0){pl.alive=false;state='over';lock=45;sfx('lose');return;}
  resetPlayer(70);pl.hurt=55;cam.x=0;
 }
 
@@ -372,12 +374,13 @@ function drawSprite(kind,frame,x,y,w,h,face,alpha){
 
 function drawEnemy(e){
  const x=e.x-cam.x+e.w/2,y=e.y+e.h,face=e.vx>0?1:-1;
- if(!e.alive){ctx.save();ctx.globalAlpha=.85;drawSprite('player',3,x,y-4,e.w*1.5,e.h*1.4,face);ctx.restore();return;}
- drawSprite('player',(Math.floor(e.anim)%2)?1:2,x,y,e.w*1.6,e.h*1.75,face);
+ if(!e.alive){ctx.save();ctx.globalAlpha=.8;drawSprite('enemy',0,x,y-4,e.w*1.55,e.h*1.8,face);ctx.restore();return;}
+ drawSprite('enemy',Math.floor(e.anim)%2,x,y,e.w*1.6,e.h*1.85,face);
  ctx.save();ctx.translate(x,y);ctx.scale(face,1);
- ctx.fillStyle='#fbfbfb';ctx.beginPath();ctx.roundRect(-9,-e.h*.9,18,e.h*.72,4);ctx.fill();
- ctx.strokeStyle='#111';ctx.lineWidth=1.8;ctx.beginPath();ctx.roundRect(-9,-e.h*.9,18,e.h*.72,4);ctx.stroke();
- ctx.fillStyle='#dfe3e6';ctx.fillRect(-9,-e.h*.58,18,3);
+ ctx.fillStyle='rgba(250,250,250,.95)';
+ ctx.beginPath();ctx.roundRect(-8,-e.h*.88,16,e.h*.62,4);ctx.fill();
+ ctx.strokeStyle='#111';ctx.lineWidth=1.6;
+ ctx.beginPath();ctx.roundRect(-8,-e.h*.88,16,e.h*.62,4);ctx.stroke();
  ctx.restore();
 }
 
@@ -453,28 +456,4 @@ function render(){
   ctx.fillStyle='#fff';ctx.font='bold 20px system-ui';ctx.fillText('5 Level · Mini-Barkeeper plattmachen · Bardame 3x auf den Kopf',W/2,H/2-42);
   ctx.fillStyle='#d8b3ca';ctx.font='16px system-ui';ctx.fillText('◀ ▶ laufen · SPRUNG 2x tippen = Doppelsprung',W/2,H/2+2);
   ctx.fillStyle='#ffd86b';ctx.font='bold 25px system-ui';ctx.fillText('TIPPE AUF SPRUNG ZUM STARTEN',W/2,H/2+70);
-  if(best>0){ctx.fillStyle='#fff';ctx.font='bold 17px system-ui';ctx.fillText('Bestes Level: '+best,W/2,H/2+112);}
-  ctx.textAlign='left';
- }
- if(state==='clear')overlay('LEVEL '+(lvl+1)+' GESCHAFFT','🍺 '+beers+' Bier gesammelt','Weiter tippen');
- if(state==='over')overlay('GAME OVER','Die Bar hat gewonnen','Zum Neustart tippen');
- if(state==='win')overlay('BARDAME BESIEGT!','Du bist der König der Bar','Zum Menü tippen');
- if(!ready&&state==='menu'){
-  ctx.fillStyle='rgba(0,0,0,.5)';ctx.fillRect(0,H-46,W,46);
-  ctx.fillStyle='#fff';ctx.font='14px system-ui';ctx.textAlign='center';
-  ctx.fillText('Sprites werden geladen…',W/2,H-18);ctx.textAlign='left';
- }
-}
-
-let acc=0,last=performance.now();
-function loop(t){
- const dt=Math.min(t-last,50);last=t;acc+=dt;
- while(acc>=16.67){update();acc-=16.67;}
- render();
- requestAnimationFrame(loop);
-}
-loadAll();
-requestAnimationFrame(loop);
-</script>
-</body>
-</html>
+ 
