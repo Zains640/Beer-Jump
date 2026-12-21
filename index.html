@@ -29,6 +29,10 @@ canvas{width:min(100%,calc(100vh * 16 / 9));height:auto;aspect-ratio:16/9;displa
 const cvs=document.getElementById('c'),ctx=cvs.getContext('2d');
 const W=960,H=540,GRAV=.85,MAXFALL=17,MOVE=4.4,JUMPV=-14.6,DJUMPV=-12.6;
 const GROUND_Y=460;
+const RES=2;
+cvs.width=W*RES;cvs.height=H*RES;
+ctx.imageSmoothingEnabled=true;
+if('imageSmoothingQuality' in ctx)ctx.imageSmoothingQuality='high';
 let errMsg='';
 addEventListener('error',e=>{errMsg=(e.message||'Fehler')+' @'+(e.lineno||0);});
 
