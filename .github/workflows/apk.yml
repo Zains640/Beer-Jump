@@ -9,7 +9,7 @@ jobs:
         with: { node-version: 20 }
       - uses: actions/setup-java@v4
         with: { distribution: temurin, java-version: 21 }
-      - run: mkdir -p www && mv index.html p1.png p2.png p3.png p4.png b1.png b2.png e1.png e2.png www/
+      - run: mkdir -p www && mv index.html p1.png p2.png p3.png p4.png b1.png b2.png e1.png e2.png a1.png www/
       - run: npm i @capacitor/core @capacitor/cli @capacitor/android
       - run: npx cap init Bierjagd ai.venice.bierjagd --web-dir=www
       - run: npx cap add android
