@@ -18,6 +18,13 @@ canvas{width:min(100%,calc(100vh * 16 / 9));height:auto;aspect-ratio:16/9;displa
 #bl{left:max(14px,env(safe-area-inset-left))}
 #br{left:calc(max(14px,env(safe-area-inset-left)) + 88px)}
 #jump{right:max(14px,env(safe-area-inset-right));width:108px;font-size:15px}
+.sys{position:fixed;top:calc(58px + env(safe-area-inset-top));z-index:6;height:38px;min-width:44px;padding:0 10px;
+ border-radius:12px;background:rgba(0,0,0,.42);border:2px solid rgba(255,255,255,.3);color:#fff;
+ font-size:15px;font-weight:800;display:none;align-items:center;justify-content:center}
+.sys.on{display:flex}
+.sys:active{background:rgba(255,255,255,.3)}
+#pauseBtn{left:calc(50% - 52px)}
+#menuBtn{left:calc(50% + 4px)}
 </style>
 </head>
 <body>
@@ -25,8 +32,11 @@ canvas{width:min(100%,calc(100vh * 16 / 9));height:auto;aspect-ratio:16/9;displa
 <div class="btn" id="bl">&#9664;</div>
 <div class="btn" id="br">&#9654;</div>
 <div class="btn" id="jump">SPRUNG</div>
+<div class="sys" id="pauseBtn">II</div>
+<div class="sys" id="menuBtn">MENU</div>
 <script>
 const cvs=document.getElementById('c'),ctx=cvs.getContext('2d');
+const pauseBtn=document.getElementById('pauseBtn'),menuBtn=document.getElementById('menuBtn');
 const W=960,H=540,GRAV=.85,MAXFALL=17,MOVE=4.4,JUMPV=-14.6,DJUMPV=-12.6;
 const GROUND_Y=460;
 let RES=1,errMsg='';
@@ -198,6 +208,23 @@ const MENU=[
 function menuRect(i){ return {x:W/2-160,y:236+i*72,w:320,h:56}; }
 const BACK={x:24,y:16,w:126,h:42};
 
+function syncSys(){
+ const on=(state==='play'||state==='pause');
+ pauseBtn.classList.toggle('on',on);
+ menuBtn.classList.toggle('on',on);
+ pauseBtn.textContent = state==='pause' ? '\u25B6' : 'II';
+}
+pauseBtn.addEventListener('pointerdown',e=>{
+ e.preventDefault();e.stopPropagation();
+ if(state==='play'){state='pause';sfx('click');}
+ else if(state==='pause'){state='play';sfx('click');}
+ syncSys();
+});
+menuBtn.addEventListener('pointerdown',e=>{
+ e.preventDefault();e.stopPropagation();
+ if(state==='play'||state==='pause'){state='menu';sfx('click');syncSys();}
+});
+
 function resetPlayer(x){pl={x,y:GROUND_Y-72,w:38,h:72,vx:0,vy:0,grounded:false,jumps:0,face:1,anim:0,hurt:0,land:0,alive:true};}
 
 function startLevel(i){
@@ -222,7 +249,7 @@ function startLevel(i){
  livesMax=D.lives;
  if(L.boss){cine=1;resetPlayer(50);pl.face=1;cam={x:0};}
  else {resetPlayer(70);cam={x:0};}
- state='play';
+ state='play';syncSys();
 }
 
 function newGame(){ beers=0; lives=livesMax=DIFFS[diff].lives; startLevel(0); }
@@ -232,6 +259,12 @@ addEventListener('keydown',e=>{
  if(['ArrowLeft','ArrowRight','ArrowUp','ArrowDown','Space','KeyA','KeyD','KeyW'].includes(e.code))e.preventDefault();
  if(e.repeat)return;
  startMusic();
+ if(e.code==='Escape'){
+  if(state==='play'){state='pause';syncSys();return;}
+  if(state==='pause'){state='play';syncSys();return;}
+  if(state==='levels'||state==='settings'){state='menu';syncSys();return;}
+ }
+ if(state==='pause')return;
  if(state==='menu'){
   if(e.code==='ArrowUp')menuSel=(menuSel+3)%4;
   if(e.code==='ArrowDown')menuSel=(menuSel+1)%4;
@@ -242,13 +275,9 @@ addEventListener('keydown',e=>{
   if(e.code==='ArrowRight')levelSel=Math.min(5,levelSel+1);
   if(e.code==='ArrowLeft')levelSel=Math.max(0,levelSel-1);
   if(e.code==='Enter'||e.code==='Space'){lives=livesMax=DIFFS[diff].lives;beers=0;startLevel(levelSel);}
-  if(e.code==='Escape')state='menu';
   return;
  }
- if(state==='settings'){
-  if(e.code==='Escape')state='menu';
-  return;
- }
+ if(state==='settings')return;
  if(e.code==='ArrowLeft'||e.code==='KeyA')setKey('L',true);
  if(e.code==='ArrowRight'||e.code==='KeyD')setKey('R',true);
  if(e.code==='Space'||e.code==='ArrowUp'||e.code==='KeyW'){setKey('J',true);doJump();}
@@ -275,6 +304,7 @@ cvs.addEventListener('pointerdown',e=>{
  const y=(e.clientY-r.top)*(H/r.height);
  const inBack=x>BACK.x&&x<BACK.x+BACK.w&&y>BACK.y&&y<BACK.y+BACK.h;
 
+ if(state==='pause'){state='play';syncSys();return;}
  if(state==='menu'){
   for(let i=0;i<MENU.length;i++){
    const b=menuRect(i);
@@ -287,7 +317,7 @@ cvs.addEventListener('pointerdown',e=>{
    const cx=165+(i%3)*220, cy=190+Math.floor(i/3)*130;
    if(x>cx&&x<cx+170&&y>cy&&y<cy+96){lives=livesMax=DIFFS[diff].lives;beers=0;startLevel(i);return;}
   }
-  if(inBack){state='menu';sfx('click');}
+  if(inBack){state='menu';syncSys();sfx('click');}
   return;
  }
  if(state==='settings'){
@@ -297,7 +327,7 @@ cvs.addEventListener('pointerdown',e=>{
     diff=i;try{localStorage.setItem('bj_diff',String(diff));}catch(e){};sfx('click');return;
    }
   }
-  if(inBack){state='menu';sfx('click');}
+  if(inBack){state='menu';syncSys();sfx('click');}
   return;
  }
  doJump();
@@ -306,8 +336,8 @@ cvs.addEventListener('pointerdown',e=>{
 function menuAction(id){
  sfx('click');
  if(id==='new'){newGame();return;}
- if(id==='levels'){state='levels';return;}
- if(id==='settings'){state='settings';return;}
+ if(id==='levels'){state='levels';syncSys();return;}
+ if(id==='settings'){state='settings';syncSys();return;}
  if(id==='quit'){quitApp();return;}
 }
 
@@ -321,8 +351,9 @@ async function quitApp(){
 }
 
 function doJump(){
- if(state==='clear'){if(lock<=0){if(lvl+1<LEVELS.length)startLevel(lvl+1);else state='menu';}return;}
- if(state==='over'||state==='win'){if(lock<=0)state='menu';return;}
+ if(state==='pause'){state='play';syncSys();return;}
+ if(state==='clear'){if(lock<=0){if(lvl+1<LEVELS.length)startLevel(lvl+1);else state='menu';syncSys();}return;}
+ if(state==='over'||state==='win'){if(lock<=0){state='menu';syncSys();}return;}
  if(state!=='play'||!pl.alive)return;
  if(cine===3){ if(cineT>12){cine=0;cineT=0;if(boss)boss.vy=-11;sfx('roar');} return; }
  if(cine>0)return;
@@ -456,7 +487,11 @@ function update(){
     boss.hp--;boss.inv=70;pl.vy=-15;pl.jumps=0;shake=14;sfx('bosshit');
     burst(boss.x+boss.w/2,boss.y+10,18,'#ff9ad0');
     floatTxt(boss.x+boss.w/2,boss.y,'TREFFER!','#ff9ad0');
-    if(boss.hp<=0){sfx('win');state='win';lock=45;}
+    if(boss.hp<=0){
+     sfx('win');state='win';lock=45;
+     lives=livesMax;
+     burst(pl.x+pl.w/2,pl.y+pl.h/2,20,'#ffe6a8');
+    }
    } else hurt();
   }
  }
@@ -475,7 +510,7 @@ function hurt(fell){
  if(pl.hurt>0&&!fell)return;
  lives--;shake=16;sfx('hurt');
  burst(pl.x+pl.w/2,pl.y+pl.h/2,14,'#ff6b8a');
- if(lives<=0){pl.alive=false;state='over';lock=45;sfx('lose');return;}
+ if(lives<=0){pl.alive=false;state='over';lock=45;sfx('lose');syncSys();return;}
  resetPlayer(70);pl.hurt=55;cam.x=0;
 }
 
@@ -687,7 +722,7 @@ function render(){
  if(shake>.5){const s=shake;ctx.translate((Math.random()-.5)*s,(Math.random()-.5)*s);}
  drawBG();
 
- if(state==='play'||state==='clear'||state==='over'||state==='win'){
+ if(state==='play'||state==='pause'||state==='clear'||state==='over'||state==='win'){
   drawPlats();
   beerList.forEach(b=>{if(!b.got)drawBeer(b);});
   if(!LEVELS[lvl].boss)drawGoal();
@@ -748,9 +783,10 @@ function render(){
   button(BACK.x,BACK.y,BACK.w,BACK.h,'ZURUECK',false);
  }
 
+ if(state==='pause')overlay('PAUSE','Weiter mit dem Pausenknopf','oder MENU zum Verlassen');
  if(state==='clear')overlay('LEVEL '+(lvl+1)+' GESCHAFFT','Bier gesammelt: '+beers,'Tippen = weiter');
  if(state==='over')overlay('GAME OVER','Die Bar hat gewonnen','Tippen = Neustart');
- if(state==='win')overlay('MONSTER BESIEGT!','Du bist der Koenig der Bar','Tippen = Menue');
+ if(state==='win')overlay('MONSTER BESIEGT!','Leben wieder aufgefuellt','Tippen = Menue');
  if(!ready&&state==='menu'){
   ctx.fillStyle='rgba(0,0,0,.5)';ctx.fillRect(0,H-46,W,46);
   ctx.fillStyle='#fff';ctx.font='14px system-ui';ctx.textAlign='center';
@@ -765,6 +801,7 @@ function render(){
 }
 
 fit();
+syncSys();
 let acc=0,last=performance.now();
 function loop(t){
  if(cvs.width!==Math.round(W*RES))fit();
