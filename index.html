@@ -288,6 +288,10 @@ function update(){
   }
  }
 
+ if(!boss&&LEVELS[lvl].boss){
+  boss={x:Math.min(LEVELS[lvl].w-200,pl.x+380),y:GROUND_Y-118,w:86,h:118,vx:0,hp:3,inv:0,face:-1,grounded:false};
+  intro=110;
+ }
  if(boss){
   if(boss.inv>0)boss.inv--;
   boss.vx=0;
@@ -319,7 +323,7 @@ function update(){
   }
  }
 
- if(!boss&&hits(pl,goal)){
+ if(!LEVELS[lvl].boss&&hits(pl,goal)){
   sfx('win');state='clear';lock=45;
   if(lvl+1>best){best=lvl+1;try{localStorage.setItem('bierjagd_best',best);}catch(e){}}
  }
@@ -461,6 +465,14 @@ function drawPlayer(){
 function drawBoss(){
  if(!boss)return;
  const x=boss.x-cam.x+boss.w/2,y=boss.y+boss.h;
+ if(!SPR.boss.length){
+  ctx.fillStyle='rgba(0,0,0,.3)';
+  ctx.beginPath();ctx.ellipse(x,y,40,8,0,0,6.29);ctx.fill();
+  ctx.fillStyle='#ff5aa8';ctx.fillRect(x-boss.w*.4,y-boss.h,boss.w*.8,boss.h);
+  ctx.fillStyle='#fff';ctx.font='bold 15px system-ui';ctx.textAlign='center';
+  ctx.fillText('BOSS',x,y-boss.h*.5);ctx.textAlign='left';
+  return;
+ }
  const rot=boss.face*.05*Math.sin(tick*.12);
  const sq=boss.grounded?1+Math.sin(tick*.2)*.03:1.06;
  drawSprite('boss',boss.vx!==0?1:0,x,y,boss.w*1.75,boss.h*1.08,boss.face,
@@ -505,7 +517,7 @@ function render(){
  if(state!=='menu'){
   drawPlats();
   beerList.forEach(b=>{if(!b.got)drawBeer(b);});
-  if(!boss)drawGoal();
+  if(!LEVELS[lvl].boss)drawGoal();
   enemyList.forEach(drawEnemy);
   if(boss)drawBoss();
   drawPlayer();
