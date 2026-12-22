@@ -1,0 +1,8 @@
+{
+  "appId": "de.bierjagd.app",
+  "appName": "Bierjagd",
+  "webDir": "www",
+  "android": {
+    "allowMixedContent": true
+  }
+}
