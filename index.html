@@ -247,16 +247,15 @@ const LEVELS=[
   d:[[300,false],[1500,false],[2450,false],[3550,false],[4300,false]],
   e:[[420,300,540],[920,720,1180],[1580,1360,1820],[2230,2000,2460],[2930,2640,3100],[3530,3280,3740],[4130,3920,4380],[4620,4560,4780]]},
  {w:1400,h:540,g:[[0,1400]],f:[[300,320,140],[960,320,140]],m:[],b:[[240,230],[1140,230]],d:[],e:[],boss:true},
- {w:960,h:1620,g:[],bonus:true,
-  f:[[0,1560,210],[250,1520,90],[440,1475,90],[620,1435,90],[770,1395,90],
-     [570,1350,90],[390,1310,90],[210,1265,90],[390,1225,90],[580,1185,90],
-     [770,1140,90],[580,1100,90],[390,1060,90],[210,1015,90],[390,975,90],
-     [580,935,90],[770,890,90],[580,850,90],[390,810,90],[210,765,90],
-     [390,725,90],[580,685,90],[770,640,90],[580,600,90],[390,560,90],
-     [210,515,90],[390,475,90],[580,435,90],[770,390,90],[580,350,90],
-     [380,310,90],[200,265,90],[380,225,90],[580,185,160]],
-  m:[[470,1420,80,'x',60,.032],[300,880,80,'y',45,.030],[660,780,80,'x',65,.034]],
-  b:[],d:[],e:[],glass:[640,145]}
+ {w:960,h:3200,g:[],bonus:true,
+  f:[[0,3080,220],
+     [440,2980,130],[260,2880,130],[440,2780,130],[240,2680,130],[420,2580,130],
+     [220,2480,130],[420,2380,130],[620,2280,130],[440,2180,130],[240,2080,130],
+     [440,1980,130],[640,1880,130],[460,1780,130],[260,1680,130],[460,1580,130],
+     [660,1480,130],[480,1380,130],[280,1280,130],[480,1180,130],[300,1080,130],
+     [500,980,130],[320,880,130],[500,780,130],[700,680,130],[520,580,130],
+     [320,480,130],[520,380,130],[620,280,130],[400,180,200]],
+  m:[],b:[],d:[],e:[],glass:[470,120]}
 ];
 
 let state='menu',lvl=0,beers=0,lives=3,livesMax=3,ready=false,best=0,lock=0;
@@ -335,7 +334,7 @@ function startLevel(i,spawnX){
  if(L.boss){cine=1;resetPlayer(50);pl.face=1;cam={x:0,y:0};}
  else if(spawnX!==undefined){resetPlayer(spawnX);pl.y=368;cam={x:Math.max(0,spawnX-300),y:0};doorUsed=true;}
  else {resetPlayer(70);cam={x:0,y:0};doorUsed=false;
-  if(L.bonus){pl.y=1560-72;cam.y=(L.h||H)-H;}}
+  if(L.bonus){pl.y=3080-72;cam.y=(L.h||H)-H;}}
  state='play';syncSys();
 }
 
@@ -840,8 +839,8 @@ function drawBG(){
 
 function drawPlats(){
  for(const p of plats){
-  const x=p.x-cam.x, y=p.y-cam.y;
-  if(x>W+60||x+p.w<-60||y>H+60||y+p.h<-60)continue;
+  const x=p.x-cam.x, y=p.y, sy=y-cam.y;
+  if(x>W+60||x+p.w<-60||sy>H+140||sy+p.h<-140)continue;
   if(p.ground){
    ctx.fillStyle='#4a2317';ctx.fillRect(x,y,p.w,p.h);
    ctx.fillStyle='#6d3524';ctx.fillRect(x,y,p.w,10);
@@ -863,7 +862,7 @@ function drawPlats(){
 }
 
 function drawDoor(d){
- const x=d.x-cam.x, y=d.y-cam.y;
+ const x=d.x-cam.x, y=d.y;
  const used=d.real&&doorUsed;
  ctx.fillStyle='rgba(0,0,0,.3)';ctx.fillRect(x+4,y+6,d.w,d.h);
  ctx.fillStyle=used?'#4a3020':'#6b3f22';
@@ -886,7 +885,7 @@ function drawDoor(d){
 
 function drawGlass(){
  if(!glass||glass.got)return;
- const x=glass.x-cam.x+15, y=glass.y-cam.y+Math.sin(tick*.06)*4;
+ const x=glass.x-cam.x+15, y=glass.y+Math.sin(tick*.06)*4;
  const gl=ctx.createRadialGradient(x,y+16,0,x,y+16,44);
  gl.addColorStop(0,'rgba(255,230,140,.55)');gl.addColorStop(1,'rgba(255,230,140,0)');
  ctx.fillStyle=gl;ctx.beginPath();ctx.arc(x,y+16,44,0,6.29);ctx.fill();
@@ -906,7 +905,7 @@ function drawGlass(){
 }
 
 function drawBeer(b){
- const x=b.x-cam.x,y=b.y-cam.y+Math.sin(tick*.07+b.ph)*4;
+ const x=b.x-cam.x,y=b.y+Math.sin(tick*.07+b.ph)*4;
  ctx.save();ctx.translate(x+13,y+17);
  ctx.fillStyle='rgba(0,0,0,.3)';ctx.beginPath();ctx.ellipse(0,22,13,4,0,0,6.29);ctx.fill();
  ctx.strokeStyle='#3a1c08';ctx.lineWidth=2.5;
@@ -919,7 +918,7 @@ function drawBeer(b){
 }
 
 function drawCookie(c){
- const x=c.x-cam.x,y=c.y-cam.y;
+ const x=c.x-cam.x,y=c.y;
  ctx.save();ctx.translate(x,y);ctx.rotate(c.rot);
  ctx.fillStyle='#c9852f';ctx.beginPath();ctx.arc(0,0,9,0,6.29);ctx.fill();
  ctx.strokeStyle='#3a1c08';ctx.lineWidth=2;ctx.stroke();
@@ -929,7 +928,7 @@ function drawCookie(c){
 }
 
 function drawGoal(){
- const x=goal.x-cam.x, y=goal.y-cam.y;
+ const x=goal.x-cam.x, y=goal.y;
  ctx.fillStyle='rgba(0,0,0,.3)';ctx.fillRect(x+6,y,44,goal.h);
  ctx.fillStyle='#c9d2d8';ctx.fillRect(x+2,y,8,goal.h);
  ctx.fillStyle='#f0b429';rr(x+10,y+6,42,32,6);ctx.fill();
@@ -954,7 +953,7 @@ function drawSprite(kind,frame,x,y,w,h,face,alpha,rot,sq){
 
 function drawEnemy(e){
  if(!e.alive)return;
- const x=e.x-cam.x+e.w/2,y=e.y-cam.y+e.h;
+ const x=e.x-cam.x+e.w/2,y=e.y+e.h;
  let kind='enemy',fr=Math.floor(e.anim)%2,rot=0,sq=1,face=e.vx>0?-1:1;
  if(e.atk>0){
   kind='atk';fr=0;face=e.dir>0?-1:1;
@@ -972,7 +971,7 @@ function drawEnemy(e){
 
 function drawPlayer(){
  if(!pl.alive)return;
- const x=pl.x-cam.x+pl.w/2,y=pl.y-cam.y+pl.h;
+ const x=pl.x-cam.x+pl.w/2,y=pl.y+pl.h;
  if(shieldT>0){
   ctx.save();
   ctx.globalAlpha=.3+Math.sin(tick*.2)*.15;
@@ -996,7 +995,7 @@ function drawPlayer(){
 function drawBoss(){
  if(!boss)return;
  const w=boss.w*1.75, hh=boss.h*1.08;
- const x=boss.x-cam.x+boss.w/2, y=boss.y-cam.y+boss.h;
+ const x=boss.x-cam.x+boss.w/2, y=boss.y+boss.h;
  const wobble=boss.stun>0?Math.sin(tick*.4)*.06:0;
  ctx.save();
  ctx.globalAlpha=.4;ctx.fillStyle=boss.stun>0?'#ffd86b':'#4fa8e0';
@@ -1034,7 +1033,7 @@ function drawBubble(){
  if(!boss)return;
  try{
   const bx=Math.max(160,Math.min(W-160,boss.x-cam.x+boss.w/2));
-  const by=boss.y-cam.y-24, bw=260, bh=94;
+  const by=boss.y-24, bw=260, bh=94;
   ctx.save();
   ctx.fillStyle='#fff';ctx.strokeStyle='#1a0016';ctx.lineWidth=3;
   rr(bx-bw/2,by-bh,bw,bh,14);ctx.fill();ctx.stroke();
@@ -1118,9 +1117,9 @@ function render(){
   if(boss)drawBoss();
   cookieList.forEach(drawCookie);
   drawPlayer();
-  parts.forEach(p=>{ctx.globalAlpha=Math.min(1,p.life/30);ctx.fillStyle=p.col;ctx.beginPath();ctx.arc(p.x-cam.x,p.y-cam.y,p.r,0,6.29);ctx.fill();});
+  parts.forEach(p=>{ctx.globalAlpha=Math.min(1,p.life/30);ctx.fillStyle=p.col;ctx.beginPath();ctx.arc(p.x-cam.x,p.y,p.r,0,6.29);ctx.fill();});
   ctx.globalAlpha=1;
-  floats.forEach(f=>{ctx.globalAlpha=Math.min(1,f.life/30);ctx.fillStyle=f.col;ctx.font='bold 16px system-ui';ctx.textAlign='center';ctx.fillText(f.t,f.x-cam.x,f.y-cam.y);ctx.textAlign='left';});
+  floats.forEach(f=>{ctx.globalAlpha=Math.min(1,f.life/30);ctx.fillStyle=f.col;ctx.font='bold 16px system-ui';ctx.textAlign='center';ctx.fillText(f.t,f.x-cam.x,f.y);ctx.textAlign='left';});
   ctx.globalAlpha=1;
   ctx.restore();
   drawHUD();
