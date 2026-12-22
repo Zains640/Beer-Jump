@@ -324,6 +324,10 @@ function doJump(){
  if(state==='clear'){if(lock<=0){if(lvl+1<LEVELS.length)startLevel(lvl+1);else state='menu';}return;}
  if(state==='over'||state==='win'){if(lock<=0)state='menu';return;}
  if(state!=='play'||!pl.alive)return;
+ if(cine===3){
+  if(cineT>12){cine=0;cineT=0;if(boss)boss.vy=-11;sfx('roar');}
+  return;
+ }
  if(cine>0)return;
  if(pl.grounded){pl.vy=JUMPV;pl.grounded=false;pl.jumps=1;sfx('jump');burst(pl.x+pl.w/2,pl.y+pl.h,4,'#ffd0e8');}
  else if(pl.jumps<2){pl.vy=DJUMPV;pl.jumps=2;sfx('djump');burst(pl.x+pl.w/2,pl.y+pl.h,8,'#ffe6a8');}
@@ -334,7 +338,7 @@ function floatTxt(x,y,t,c){floats.push({x,y,t,life:52,col:c});}
 function hits(a,b){return a.x<b.x+b.w&&a.x+a.w>b.x&&a.y<b.y+b.h&&a.y+a.h>b.y;}
 
 function spawnBoss(){
- boss={x:Math.max(cineTarget+130,620),y:GROUND_Y-118,w:86,h:118,vx:0,hp:3,inv:0,face:-1,grounded:false};
+ boss={x:Math.max(cineTarget+130,620),y:GROUND_Y-118,w:86,h:118,vx:0,vy:0,hp:3,inv:0,face:-1,grounded:false};
  burst(boss.x+boss.w/2,GROUND_Y-16,20,'#ff9ad0');
  shake=12;sfx('roar');
 }
@@ -358,8 +362,6 @@ function update(){
    else ax=1;
   } else if(cine===2){
    if(cineT>45){cine=3;cineT=0;}
-  } else if(cine===3){
-   if(cineT>170){cine=0;cineT=0;if(boss)boss.vy=-11;}
   }
   pl.face=1;
  } else {
@@ -623,16 +625,18 @@ function drawBubble(){
  if(!boss)return;
  try{
   const bx=Math.max(160,Math.min(W-160,boss.x-cam.x+boss.w/2));
-  const by=boss.y-24, bw=250, bh=76;
+  const by=boss.y-24, bw=260, bh=94;
   ctx.save();
   ctx.fillStyle='#fff';ctx.strokeStyle='#1a0016';ctx.lineWidth=3;
   rr(bx-bw/2,by-bh,bw,bh,14);ctx.fill();ctx.stroke();
   ctx.beginPath();
   ctx.moveTo(bx-12,by-2);ctx.lineTo(bx+4,by+16);ctx.lineTo(bx+14,by-2);
   ctx.closePath();ctx.fill();ctx.stroke();
-  ctx.fillStyle='#1a0016';ctx.font='bold 19px system-ui';ctx.textAlign='center';
-  ctx.fillText('Jetzt reicht es',bx,by-bh+30);
-  ctx.fillText('mit Bier trinken!',bx,by-bh+56);
+  ctx.fillStyle='#1a0016';ctx.font='bold 20px system-ui';ctx.textAlign='center';
+  ctx.fillText('Jetzt reicht es',bx,by-bh+32);
+  ctx.fillText('mit Bier trinken!',bx,by-bh+58);
+  ctx.fillStyle='#8a1157';ctx.font='bold 12px system-ui';
+  ctx.fillText('tippen zum Weitergehen',bx,by-bh+80);
   ctx.textAlign='left';
   ctx.restore();
  }catch(e){errMsg='Bubble: '+e.message;}
@@ -657,7 +661,7 @@ function drawHUD(){
   }
   ctx.textAlign='left';
   ctx.fillStyle='rgba(255,255,255,.65)';ctx.font='11px monospace';ctx.textAlign='right';
-  ctx.fillText('boss '+(boss?'x'+Math.round(boss.x)+' y'+Math.round(boss.y):'null')+' | cam '+Math.round(cam.x)+' | spr '+SPR.boss.length+' | cine '+cine,W-16,70);
+  ctx.fillText('boss x'+Math.round(boss.x)+' y'+Math.round(boss.y)+' | cam '+Math.round(cam.x)+' | spr '+SPR.boss.length+' | cine '+cine,W-16,70);
   ctx.textAlign='left';
  }
 }
