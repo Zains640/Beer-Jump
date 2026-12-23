@@ -46,6 +46,7 @@ jobs:
           done
 
       - name: Sync
+      - run: cp -r sprites www/ || true
         run: npx cap sync android
 
       - name: Bauen
