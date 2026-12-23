@@ -165,10 +165,10 @@ function buildTiles(){
 }
 
 const PATTERNS=[
+ id=>`https://venice.ai/api/media/${id}.png`,
  id=>`https://outerface.venice.ai/api/media/${id}.png`,
  id=>`https://outerface.venice.ai/api/media/${id}`,
- id=>`https://outerface.venice.ai/api/image/${id}.png`,
- id=>`https://venice.ai/api/media/${id}.png`
+ id=>`https://outerface.venice.ai/api/image/${id}.png`
 ];
 const SRC={
  player:[
@@ -196,20 +196,27 @@ const SRC={
 };
 const SPR={player:[],boss:[],enemy:[],atk:[],wbg:[],wslab:[],wpine:[],wpal:[],wice:[],wbr:[],wdoor:[],wlan:[],wsign:[]};
 
-function rawLoad(e,cors){
+/* laedt: erst sprites/name, dann name, dann Netz */
+function rawLoad(e){
  return new Promise(res=>{
+  const base=String(e.f).replace(/^sprites\//,'');
+  const locals=['sprites/'+base,base];
   const good=im=>!!im&&im.naturalWidth>0&&im.naturalHeight>0;
   const remote=i=>{
    if(i>=PATTERNS.length){res(null);return;}
-   const im=new Image(); if(cors)im.crossOrigin='anonymous';
+   const im=new Image();
    im.onload=()=>{ if(good(im))res(im); else remote(i+1); };
    im.onerror=()=>remote(i+1);
    im.src=PATTERNS[i](e.id);
   };
-  const im=new Image();
-  im.onload=()=>{ if(good(im))res(im); else remote(0); };
-  im.onerror=()=>remote(0);
-  im.src=e.f;
+  const local=i=>{
+   if(i>=locals.length){remote(0);return;}
+   const im=new Image();
+   im.onload=()=>{ if(good(im))res(im); else local(i+1); };
+   im.onerror=()=>local(i+1);
+   im.src=locals[i];
+  };
+  local(0);
  });
 }
 
@@ -236,8 +243,7 @@ function keyOut(img){
 async function loadAll(){
  for(const kind in SRC){
   for(const e of SRC[kind]){
-   let im=await rawLoad(e,true);
-   if(!im)im=await rawLoad(e,false);
+   const im=await rawLoad(e);
    if(im&&im.naturalWidth>0)SPR[kind].push(keyOut(im));
   }
  }
