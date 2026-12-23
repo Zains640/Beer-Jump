@@ -395,19 +395,17 @@ const LEVELS=[
 
  {w:1400,h:540,g:[[0,1400]],f:[[300,320,140],[960,320,140]],m:[],q:[[620,159],[820,159]],b:[[240,230],[1140,230]],d:[],e:[],boss:true},
 
- {w:5850,h:1400,winter:true,time:200,gy:880,spawn:[70,398],
-  g:[[0,560,470],[700,900,620],[1040,1240,760],[1400,1580,880],
-     [1780,2000,880],[2140,2340,760],[2480,2680,620],[2820,3060,470],
-     [3220,3420,620],[3560,3760,760],[3900,4080,880],
-     [4280,4500,880],[4640,4840,760],[4980,5180,620],[5320,5850,880]],
-  br:[[1580,860,200],[4080,860,200]],
-  f:[[300,360,140],[820,500,120],[1140,650,120],
-     [2500,500,130],[2860,350,140],[3300,500,120],[3620,640,120],
-     [4700,640,120],[5060,500,130],[5420,760,150]],
-  cr:[[1500,760,110],[3980,760,110]],
+ {w:6350,h:1400,winter:true,time:200,gy:880,spawn:[70,398],
+  g:[[0,620,470],[760,1000,620],[1140,1380,760],[1520,1740,880],
+     [1960,2200,880],[2340,2580,760],[2720,2960,620],[3100,3400,470],
+     [3540,3800,620],[3940,4180,760],[4320,4540,880],
+     [4760,5000,880],[5140,5380,760],[5520,5760,620],[5900,6350,880]],
+  br:[[1740,860,220],[4540,860,220]],
+  f:[[2220,820,100],[2600,690,100],[2980,545,100],[5020,820,100],[5400,690,100]],
+  cr:[[1400,820,100],[4200,820,100]],
   q:[],
   b:[],
-  d:[[180,false,470]],
+  d:[],
   e:[]},
 
  {w:960,h:3200,g:[],bonus:true,
@@ -422,8 +420,9 @@ const LEVELS=[
 ];
 const BONUS=LEVELS.length-1;
 const WINTER=LEVELS.length-2;
-const TREES_W=[120,330,500,2860,2990,3030];
-const SNOW_X=[1450,1850,3950,4400];
+const TREES_W=[80,290,500,3150,3300];
+const DROP_TREES=[290,3300];
+const SNOW_X=[1560,2060,4380,4880];
 
 let state='menu',lvl=0,beers=0,lives=3,livesMax=3,ready=false,best=0,lock=0,cheatMsg=0;
 let cine=0,cineT=0,cineTarget=560;
@@ -822,7 +821,7 @@ function timeUp(){
 function winterStep(){
  if(state!=='play')return;
  if(pl.y<600&&Math.random()<.03){
-  const tx=TREES_W[Math.floor(Math.random()*TREES_W.length)];
+  const tx=DROP_TREES[Math.floor(Math.random()*DROP_TREES.length)];
   if(Math.abs(tx-(pl.x+pl.w/2))<520)ices.push({x:tx,y:330,vy:.7});
  }
  for(let i=ices.length-1;i>=0;i--){
@@ -1386,20 +1385,6 @@ function drawWinterBG(){
  }
 
  ctx.fillStyle='rgba(188,204,220,.2)';ctx.fillRect(0,0,W,H);
-
- const ICE_X=[200,780,1420,2060,2740,3420,3960,4600,5200];
- const icy=286-cam.y;
- for(const ix of ICE_X){
-  const x=ix-cam.x;
-  if(x<-240||x>W+240)continue;
-  if(!tile('wice',x-105,icy,210,76,210,.95)){
-   ctx.fillStyle='#cfeaff';
-   for(let k=0;k<8;k++){
-    const px=x-90+k*24;
-    ctx.beginPath();ctx.moveTo(px,icy);ctx.lineTo(px+8,icy);ctx.lineTo(px+4,icy+22);ctx.closePath();ctx.fill();
-   }
-  }
- }
 
  ctx.strokeStyle='rgba(220,240,255,.5)';ctx.lineWidth=2;
  for(let i=0;i<80;i++){
@@ -2189,7 +2174,7 @@ function loop(t){
   while(acc>=16.667&&steps<3){update();acc-=16.667;steps++;}
   if(acc>50)acc=0;
   render();
- }catch(e){errMsg=e.message+' @'+(e.lines||e.lineno||0);}
+ }catch(e){errMsg=e.message+' @'+(e.lineno||0);}
  requestAnimationFrame(loop);
 }
 loadAll();
