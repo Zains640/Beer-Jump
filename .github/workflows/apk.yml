@@ -22,8 +22,17 @@ jobs:
       - name: Bilder ins Web-Verzeichnis kopieren
         run: cp -r sprites www/ || true
 
-      - name: Abhängigkeiten installieren
-        run: npm install
+      - name: Projekt vorbereiten
+        run: |
+          if [ ! -f package.json ]; then npm init -y > /dev/null; fi
+          npm install @capacitor/core@^7 @capacitor/android@^7
+          npm install --save-dev @capacitor/cli@^7
+
+      - name: Capacitor-Konfiguration sicherstellen
+        run: |
+          if [ ! -f capacitor.config.json ]; then
+            printf '{"appId":"ai.venice.bierjagd","appName":"Bierjagd","webDir":"www"}\n' > capacitor.config.json
+          fi
 
       - name: Android-Plattform anlegen
         run: npx cap add android || true
