@@ -1,7 +1,7 @@
-name: APK bauen
+name: apk
+
 on:
   push:
-    branches: [ main ]
   workflow_dispatch:
 
 jobs:
@@ -19,43 +19,22 @@ jobs:
           distribution: temurin
           java-version: 21
 
-      - name: Projekt vorbereiten
-        run: |
-          mkdir -p www
-          cp index.html www/
-          cp *.png www/ || true
-          npm init -y
-          npm install @capacitor/core@7 @capacitor/cli@7 @capacitor/android@7 @capacitor/app@7
+      - name: Bilder ins Web-Verzeichnis kopieren
+        run: cp -r sprites www/ || true
 
-      - name: Capacitor einrichten
-        run: |
-          npx cap add android
-          sed -i "s/compileSdkVersion = .*/compileSdkVersion = 35/" android/variables.gradle || true
-          sed -i "s/targetSdkVersion = .*/targetSdkVersion = 35/" android/variables.gradle || true
-          sed -i "s/minSdkVersion = .*/minSdkVersion = 23/" android/variables.gradle || true
+      - name: Abhängigkeiten installieren
+        run: npm install
 
-      - name: App-Icon setzen
-        run: |
-          rm -rf android/app/src/main/res/mipmap-anydpi-v26 || true
-          for d in mdpi hdpi xhdpi xxhdpi xxxhdpi; do
-            dir="android/app/src/main/res/mipmap-$d"
-            if [ -d "$dir" ]; then
-              cp icon.png "$dir/ic_launcher.png"
-              cp icon.png "$dir/ic_launcher_round.png"
-            fi
-          done
+      - name: Android-Plattform anlegen
+        run: npx cap add android || true
 
-      - name: Sync
-      - run: cp -r sprites www/ || true
+      - name: Web-Dateien synchronisieren
         run: npx cap sync android
 
-      - name: Bauen
-        run: |
-          cd android
-          chmod +x gradlew
-          ./gradlew assembleDebug --stacktrace
+      - name: APK bauen
+        run: cd android && chmod +x gradlew && ./gradlew assembleDebug
 
       - uses: actions/upload-artifact@v4
         with:
-          name: bierjagd
+          name: bierjagd-apk
           path: android/app/build/outputs/apk/debug/app-debug.apk
