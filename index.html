@@ -355,11 +355,13 @@ let doorUsed=false,returnLevel=0,returnX=0,bonusOut=0;
 let glassBubble=0;
 let shieldCharge=0,shieldT=0,glass=null;
 let playMs=0,scores=[],timeLeft=0;
+let unlocked=1;
 let playerName='',onlineScores=[],onlineLoading=false,onlineErr='',boardTab='local';
 const keys={};
 try{best=+(localStorage.getItem('bierjagd_best')||0);}catch(e){}
 try{const s=JSON.parse(localStorage.getItem('bierjagd_scores')||'[]');if(Array.isArray(s))scores=s;}catch(e){}
 try{playerName=localStorage.getItem('bj_name')||'';}catch(e){}
+try{unlocked=Math.max(1,Math.min(5,+(localStorage.getItem('bj_unlocked')||1)));}catch(e){}
 
 function fmtTime(ms){
  const t=Math.max(0,Math.floor(ms/1000));
@@ -418,6 +420,12 @@ function saveScore(){
 function toScore(){
  if(state==='score')return;
  state='score';lock=60;boardTab='local';syncSys();
+}
+function unlockNext(){
+ if(lvl+1>unlocked){
+  unlocked=Math.min(5,lvl+1);
+  try{localStorage.setItem('bj_unlocked',String(unlocked));}catch(e){}
+ }
 }
 
 const MENU=[
@@ -518,7 +526,10 @@ addEventListener('keydown',e=>{
  if(state==='levels'){
   if(e.code==='ArrowRight')levelSel=Math.min(5,levelSel+1);
   if(e.code==='ArrowLeft')levelSel=Math.max(0,levelSel-1);
-  if(e.code==='Enter'||e.code==='Space'){lives=livesMax=DIFFS[diff].lives;beers=0;playMs=0;startLevel(levelSel);}
+  if(e.code==='Enter'||e.code==='Space'){
+   if(levelSel>unlocked){sfx('dull');return;}
+   lives=livesMax=DIFFS[diff].lives;beers=0;playMs=0;startLevel(levelSel);
+  }
   return;
  }
  if(state==='settings')return;
@@ -570,7 +581,10 @@ cvs.addEventListener('pointerdown',e=>{
  if(state==='levels'){
   for(let i=0;i<6;i++){
    const cx=165+(i%3)*220, cy=190+Math.floor(i/3)*130;
-   if(x>cx&&x<cx+170&&y>cy&&y<cy+96){lives=livesMax=DIFFS[diff].lives;beers=0;playMs=0;startLevel(i);return;}
+   if(x>cx&&x<cx+170&&y>cy&&y<cy+96){
+    if(i>unlocked){sfx('dull');return;}
+    lives=livesMax=DIFFS[diff].lives;beers=0;playMs=0;startLevel(i);return;
+   }
   }
   if(inBack){state='menu';syncSys();sfx('click');}
   return;
@@ -971,6 +985,7 @@ function update(){
     boss=null;
     lives=livesMax;
     saveScore();
+    unlockNext();
     state='win';lock=60;
    }
   }
@@ -992,6 +1007,7 @@ function update(){
 
  if(!LEVELS[lvl].boss&&!LEVELS[lvl].bonus&&hits(pl,goal)){
   sfx('win');state='clear';lock=45;
+  unlockNext();
   if(lvl+1>best){best=lvl+1;try{localStorage.setItem('bierjagd_best',best);}catch(e){}}
  }
 
@@ -1581,17 +1597,25 @@ function render(){
   ctx.fillStyle='#ffd86b';ctx.font='bold 44px system-ui';ctx.fillText('LEVEL-AUSWAHL',W/2,110);
   for(let i=0;i<6;i++){
    const cx=165+(i%3)*220, cy=190+Math.floor(i/3)*130;
-   const b=LEVELS[i].boss;
-   ctx.fillStyle=b?'rgba(79,168,224,.28)':'rgba(255,255,255,.12)';
+   const b=LEVELS[i].boss, lk=i>unlocked;
+   ctx.fillStyle=lk?'rgba(255,255,255,.05)':(b?'rgba(79,168,224,.28)':'rgba(255,255,255,.12)');
    rr(cx,cy,170,96,14);ctx.fill();
-   ctx.strokeStyle=b?'#4fa8e0':'rgba(255,255,255,.35)';ctx.lineWidth=2.5;
+   ctx.strokeStyle=lk?'rgba(255,255,255,.18)':(b?'#4fa8e0':'rgba(255,255,255,.35)');ctx.lineWidth=2.5;
    rr(cx,cy,170,96,14);ctx.stroke();
-   ctx.fillStyle='#fff';ctx.font='bold 38px system-ui';
+   ctx.fillStyle=lk?'rgba(255,255,255,.4)':'#fff';ctx.font='bold 38px system-ui';
    ctx.fillText(b?'BOSS':String(i+1),cx+85,cy+58);
-   if(b){ctx.fillStyle='#9fd8ff';ctx.font='bold 12px system-ui';ctx.fillText('MONSTER',cx+85,cy+80);}
+   if(lk){
+    ctx.fillStyle='rgba(255,255,255,.5)';ctx.font='bold 22px system-ui';
+    ctx.fillText('🔒',cx+85,cy+86);
+   } else if(b){
+    ctx.fillStyle='#9fd8ff';ctx.font='bold 12px system-ui';ctx.fillText('MONSTER',cx+85,cy+80);
+   }
   }
   ctx.textAlign='left';
   button(BACK.x,BACK.y,BACK.w,BACK.h,'ZURUECK',false);
+  ctx.textAlign='center';ctx.fillStyle='#c9a8bf';ctx.font='bold 13px system-ui';
+  ctx.fillText('Tippen zum Starten · Gesperrte Level erst freispielen',W/2,H-30);
+  ctx.textAlign='left';
  }
 
  if(state==='settings'){
