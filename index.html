@@ -172,36 +172,44 @@ const PATTERNS=[
 ];
 const SRC={
  player:[
-  {f:'sprites/p1.png',id:'I1Ql4Gx7PG9Mzo.0'},
-  {f:'sprites/p2.png',id:'I1Ql4Gx7PG9Mzo.1'},
-  {f:'sprites/p3.png',id:'I1Ql4Gx7PG9Mzo.2'},
-  {f:'sprites/p4.png',id:'I1Ql4Gx7PG9Mzo.3'}],
+  {f:'p1.png',id:'I1Ql4Gx7PG9Mzo.0'},
+  {f:'p2.png',id:'I1Ql4Gx7PG9Mzo.1'},
+  {f:'p3.png',id:'I1Ql4Gx7PG9Mzo.2'},
+  {f:'p4.png',id:'I1Ql4Gx7PG9Mzo.3'}],
  boss:[
-  {f:'sprites/b1.png',id:'_1bZ29bOc3NZ63.0'},
-  {f:'sprites/b2.png',id:'3p5PPXWyUG2aJ-.0'}],
+  {f:'b1.png',id:'_1bZ29bOc3NZ63.0'},
+  {f:'b2.png',id:'3p5PPXWyUG2aJ-.0'}],
  enemy:[
-  {f:'sprites/e1.png',id:'H_FhEkFE-PS3Th.0'},
-  {f:'sprites/e2.png',id:'H_FhEkFE-PS3Th.1'}],
+  {f:'e1.png',id:'H_FhEkFE-PS3Th.0'},
+  {f:'e2.png',id:'H_FhEkFE-PS3Th.1'}],
  atk:[
-  {f:'sprites/a1.png',id:'uVonue5d-E1eOJ.0'}],
- wbg:[{f:'sprites/wbg.png',id:'BXVt0ehiiUtdUK.0'}],
- wslab:[{f:'sprites/wslab.png',id:'jzeWrSvM77-nGF.0'}],
- wpine:[{f:'sprites/wpine.png',id:'jzeWrSvM77-nGF.1'}],
- wpal:[{f:'sprites/wpal.png',id:'jzeWrSvM77-nGF.2'}],
- wice:[{f:'sprites/wice.png',id:'jzeWrSvM77-nGF.3'}],
- wbr:[{f:'sprites/wbr.png',id:'fNvrJcChHaogI1.0'}],
- wdoor:[{f:'sprites/wdoor.png',id:'fNvrJcChHaogI1.1'}],
- wlan:[{f:'sprites/wlan.png',id:'fNvrJcChHaogI1.2'}],
- wsign:[{f:'sprites/wsign.png',id:'fNvrJcChHaogI1.3'}]
+  {f:'a1.png',id:'uVonue5d-E1eOJ.0'}],
+ wbg:[{f:'wbg.png',id:'BXVt0ehiiUtdUK.0'}],
+ wslab:[{f:'wslab.png',id:'jzeWrSvM77-nGF.0'}],
+ wpine:[{f:'wpine.png',id:'jzeWrSvM77-nGF.1'}],
+ wpal:[{f:'wpal.png',id:'jzeWrSvM77-nGF.2'}],
+ wice:[{f:'wice.png',id:'jzeWrSvM77-nGF.3'}],
+ wbr:[{f:'wbr.png',id:'fNvrJcChHaogI1.0'}],
+ wdoor:[{f:'wdoor.png',id:'fNvrJcChHaogI1.1'}],
+ wlan:[{f:'wlan.png',id:'fNvrJcChHaogI1.2'}],
+ wsign:[{f:'wsign.png',id:'fNvrJcChHaogI1.3'}]
 };
 const SPR={player:[],boss:[],enemy:[],atk:[],wbg:[],wslab:[],wpine:[],wpal:[],wice:[],wbr:[],wdoor:[],wlan:[],wsign:[]};
 
 function rawLoad(e,cors){
  return new Promise(res=>{
-  const remote=i=>{ if(i>=PATTERNS.length){res(null);return;}
-    const im=new Image(); if(cors)im.crossOrigin='anonymous';
-    im.onload=()=>res(im); im.onerror=()=>remote(i+1); im.src=PATTERNS[i](e.id); };
-  const im=new Image(); im.onload=()=>res(im); im.onerror=()=>remote(0); im.src=e.f;
+  const good=im=>!!im&&im.naturalWidth>0&&im.naturalHeight>0;
+  const remote=i=>{
+   if(i>=PATTERNS.length){res(null);return;}
+   const im=new Image(); if(cors)im.crossOrigin='anonymous';
+   im.onload=()=>{ if(good(im))res(im); else remote(i+1); };
+   im.onerror=()=>remote(i+1);
+   im.src=PATTERNS[i](e.id);
+  };
+  const im=new Image();
+  im.onload=()=>{ if(good(im))res(im); else remote(0); };
+  im.onerror=()=>remote(0);
+  im.src=e.f;
  });
 }
 
@@ -230,7 +238,7 @@ async function loadAll(){
   for(const e of SRC[kind]){
    let im=await rawLoad(e,true);
    if(!im)im=await rawLoad(e,false);
-   if(im)SPR[kind].push(keyOut(im));
+   if(im&&im.naturalWidth>0)SPR[kind].push(keyOut(im));
   }
  }
  ready=true;
@@ -1307,7 +1315,9 @@ function drawPine(x,baseY,s,dark){
 function spr(k,i){
  const a=SPR[k];
  if(!a||!a.length)return null;
- return a[Math.min(i||0,a.length-1)];
+ const f=a[Math.min(i||0,a.length-1)];
+ if(!f||!f.bb||!f.bb.w||!f.bb.h)return null;
+ return f;
 }
 function blit(k,x,y,w,h,alpha){
  const f=spr(k,0);
@@ -1706,6 +1716,7 @@ function drawSprite(kind,frame,x,y,w,h,face,alpha,rot,sq){
  const arr=SPR[kind];
  if(!arr||!arr.length)return false;
  const f=arr[Math.min(frame,arr.length-1)];
+ if(!f||!f.bb||!f.bb.w||!f.bb.h)return false;
  const sy=sq||1, sx=1/sy;
  const s=h/f.bb.h, dw=f.bb.w*s;
  ctx.save();
@@ -1832,7 +1843,12 @@ function drawPlayer(){
   sq=1+Math.sin(ph*2)*.04;
  } else sq=1+Math.sin(tick*.055)*.016;
  if(pl.land>0){sq=.83;rot=0;}
- drawSprite('player',fr,x,y,pl.w*2.05,pl.h*1.06,pl.face,pl.hurt>0&&Math.floor(tick/4)%2?.45:1,rot,sq);
+ const ok=drawSprite('player',fr,x,y,pl.w*2.05,pl.h*1.06,pl.face,pl.hurt>0&&Math.floor(tick/4)%2?.45:1,rot,sq);
+ if(!ok){
+  ctx.fillStyle='rgba(0,0,0,.25)';ctx.beginPath();ctx.ellipse(x,y+2,20,5,0,0,6.29);ctx.fill();
+  ctx.fillStyle='#8d99a6';ctx.fillRect(x-14,y-58,28,58);
+  ctx.fillStyle='#e9bd97';ctx.beginPath();ctx.arc(x,y-66,13,0,6.29);ctx.fill();
+ }
 }
 
 function drawHand(){
