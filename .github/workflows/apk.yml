@@ -19,8 +19,11 @@ jobs:
           distribution: temurin
           java-version: 21
 
-      - name: Bilder ins Web-Verzeichnis kopieren
-        run: cp -r sprites www/ || true
+      - name: Web-Verzeichnis vorbereiten
+        run: |
+          mkdir -p www
+          cp index.html www/
+          if [ -d sprites ]; then cp -r sprites www/; fi
 
       - name: Projekt vorbereiten
         run: |
