@@ -355,13 +355,13 @@ let doorUsed=false,returnLevel=0,returnX=0,bonusOut=0;
 let glassBubble=0;
 let shieldCharge=0,shieldT=0,glass=null;
 let playMs=0,scores=[],timeLeft=0;
-let unlocked=1;
+let unlocked=0;
 let playerName='',onlineScores=[],onlineLoading=false,onlineErr='',boardTab='local';
 const keys={};
 try{best=+(localStorage.getItem('bierjagd_best')||0);}catch(e){}
 try{const s=JSON.parse(localStorage.getItem('bierjagd_scores')||'[]');if(Array.isArray(s))scores=s;}catch(e){}
 try{playerName=localStorage.getItem('bj_name')||'';}catch(e){}
-try{unlocked=Math.max(1,Math.min(5,+(localStorage.getItem('bj_unlocked')||1)));}catch(e){}
+try{unlocked=Math.max(0,Math.min(5,+(localStorage.getItem('bj_prog')||0)));}catch(e){}
 
 function fmtTime(ms){
  const t=Math.max(0,Math.floor(ms/1000));
@@ -424,7 +424,7 @@ function toScore(){
 function unlockNext(){
  if(lvl+1>unlocked){
   unlocked=Math.min(5,lvl+1);
-  try{localStorage.setItem('bj_unlocked',String(unlocked));}catch(e){}
+  try{localStorage.setItem('bj_prog',String(unlocked));}catch(e){}
  }
 }
 
