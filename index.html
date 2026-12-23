@@ -645,7 +645,7 @@ function fatten(f){
 
 function spawnBoss(){
  boss={x:Math.max(cineTarget+130,620),y:GROUND_Y-118,w:86,h:118,vx:0,vy:0,hp:3,inv:0,face:-1,grounded:false,
-  stun:0,hits:0,need:1,fat:1,boom:0};
+  stun:0,hits:0,need:1,phase:1,fat:1,boom:0};
  burst(boss.x+boss.w/2,GROUND_Y-16,20,'#9fd8ff');
  shake=12;sfx('roar');
 }
@@ -845,16 +845,25 @@ function update(){
    if(hits({x:c.x-9,y:c.y-9,w:18,h:18},boss)){
     c.dead=true;
     if(boss.stun>0&&boss.boom===0){
-     sfx('dull');
-     burst(c.x,c.y,10,'#c9852f');
-     boss.hp--;
+     boss.hits++;
      boss.stun=0;
-     boss.inv=45;
-     shake=18;sfx('bosshit');
-     burst(boss.x+boss.w/2,boss.y+boss.h/2,26,'#fff');
-     if(boss.hp===2){fatten(1.3);floatTxt(boss.x+boss.w/2,boss.y,'FETTER!','#9fd8ff');}
-     else if(boss.hp===1){fatten(1.7);floatTxt(boss.x+boss.w/2,boss.y,'NOCH FETT!','#9fd8ff');}
-     else {boss.boom=1;sfx('boom');floatTxt(boss.x+boss.w/2,boss.y,'PLATZT!','#fff');}
+     boss.inv=55;
+     burst(c.x,c.y,10,'#c9852f');
+     shake=12;sfx('bosshit');
+     if(boss.hits<boss.need){
+      sfx('dull');
+      floatTxt(boss.x+boss.w/2,boss.y,'NOCH '+(boss.need-boss.hits)+' TREFFER!','#ffd86b');
+     } else {
+      boss.hits=0;
+      boss.hp--;
+      boss.need*=2;
+      boss.phase++;
+      shake=18;
+      burst(boss.x+boss.w/2,boss.y+boss.h/2,26,'#fff');
+      if(boss.hp===2){fatten(1.3);floatTxt(boss.x+boss.w/2,boss.y,'FETTER!','#9fd8ff');}
+      else if(boss.hp===1){fatten(1.7);floatTxt(boss.x+boss.w/2,boss.y,'NOCH FETTER!','#9fd8ff');}
+      else {boss.boom=1;sfx('boom');floatTxt(boss.x+boss.w/2,boss.y,'PLATZT!','#fff');}
+     }
     } else {
      sfx('dull');
      burst(c.x,c.y,5,'#8a6a3a');
@@ -878,8 +887,7 @@ function update(){
 
   if(boss&&cine===0&&boss.stun<=0&&boss.boom===0&&hits(pl,boss)&&pl.hurt<=0&&boss.inv<=0){
    if(pl.vy>0&&prevBottom<=boss.y+26){
-    boss.stun=180;
-    boss.hits=0;
+    boss.stun=Math.max(115,205-boss.phase*30);
     pl.vy=-15;pl.jumps=0;shake=14;sfx('stun');
     burst(pl.x+pl.w/2,pl.y+pl.h,14,'#9fd8ff');
     floatTxt(boss.x+boss.w/2,boss.y,'BETAEUBT!','#9fd8ff');
@@ -1297,6 +1305,8 @@ function drawHUD(){
  if(boss){
   ctx.textAlign='center';ctx.fillStyle='#9fd8ff';ctx.font='bold 15px system-ui';
   ctx.fillText('DAS BIERMONSTER',W/2,24);
+  ctx.fillStyle='#ffd86b';ctx.font='bold 13px system-ui';
+  ctx.fillText('TREFFER '+boss.hits+' / '+boss.need,W/2,54);
   for(let i=0;i<3;i++){
    ctx.fillStyle=i<boss.hp?'#4fa8e0':'rgba(255,255,255,.18)';
    ctx.beginPath();ctx.arc(W/2-26+i*26,38,7,0,6.29);ctx.fill();
