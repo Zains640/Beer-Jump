@@ -23,8 +23,16 @@ jobs:
           distribution: temurin
           java-version: 21
 
-      - name: Android SDK einrichten
-        uses: android-actions/setup-android@v3
+      - name: Android SDK vorbereiten
+        run: |
+          export ANDROID_SDK_ROOT="$ANDROID_HOME"
+          echo "SDK liegt in: $ANDROID_HOME"
+          SDKMAN="$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager"
+          if [ ! -x "$SDKMAN" ]; then SDKMAN="$(command -v sdkmanager || true)"; fi
+          echo "sdkmanager: $SDKMAN"
+          yes | "$SDKMAN" --licenses > /dev/null 2>&1 || true
+          "$SDKMAN" "platform-tools" "platforms;android-35" "build-tools;35.0.0" || true
+          ls "$ANDROID_HOME/platforms" || true
 
       - name: Web-Verzeichnis vorbereiten
         run: |
@@ -65,10 +73,14 @@ jobs:
           ls -l android/app/src/main/res/mipmap-*/ic_launcher.png
 
       - name: APK bauen
+        env:
+          ANDROID_HOME: /usr/local/lib/android/sdk
+          ANDROID_SDK_ROOT: /usr/local/lib/android/sdk
         run: |
           cd android
+          echo "sdk.dir=/usr/local/lib/android/sdk" > local.properties
           chmod +x gradlew
-          ./gradlew assembleDebug
+          ./gradlew assembleDebug --no-daemon --stacktrace
 
       - name: APK hochladen
         uses: actions/upload-artifact@v4
