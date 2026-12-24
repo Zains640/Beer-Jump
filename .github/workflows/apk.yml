@@ -40,6 +40,17 @@ jobs:
       - name: Android-Plattform anlegen
         run: npx cap add android || true
 
+      - name: App-Icon setzen
+        run: |
+          mkdir -p www/icons
+          cp icon.png www/icons/icon-192.png
+          cp icon.png www/icons/icon-512.png
+          for d in android/app/src/main/res/mipmap-*; do
+            cp icon.png "$d/ic_launcher.png"
+            if [ -f "$d/ic_launcher_round.png" ]; then cp icon.png "$d/ic_launcher_round.png"; fi
+            if [ -f "$d/ic_launcher_foreground.png" ]; then cp icon.png "$d/ic_launcher_foreground.png"; fi
+          done
+
       - name: Web-Dateien synchronisieren
         run: npx cap sync android
 
