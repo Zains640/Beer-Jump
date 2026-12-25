@@ -2351,6 +2351,119 @@ function loop(t){
 }
 loadAll();
 requestAnimationFrame(loop);
+<script>
+/* ===== RUTSCHEN (nur Level 8) ===== */
+SPR.slide=[];
+function slideLoad(){
+ if(SPR.slide.length)return;
+ const paths=['sprites/sr1.png','sr1.png','sprites/rutschen.png','sprites/slide.png'];
+ let i=0;
+ const next=()=>{
+  const p=paths[i++];if(!p)return;
+  const im=new Image();
+  im.onload=()=>{if(im.naturalWidth>1)SPR.slide.push(keyOut(im));else next();};
+  im.onerror=next;
+  im.src=p;
+ };
+ next();
+}
+
+let slideT=0,slideCd=0,slideDir=1,slideH0=72;
+
+const slideBtn=document.createElement('div');
+slideBtn.id='slide';
+slideBtn.className='btn';
+slideBtn.textContent='RUTSCHEN';
+slideBtn.style.cssText='display:none;right:max(14px,env(safe-area-inset-right));'+
+ 'bottom:calc(max(14px,env(safe-area-inset-bottom)) + 88px);width:108px;height:52px;'+
+ 'font-size:13px;letter-spacing:.5px';
+document.body.appendChild(slideBtn);
+slideBtn.addEventListener('pointerdown',e=>{e.preventDefault();startSlide();});
+window.addEventListener('keydown',e=>{if(e.key==='s'||e.key==='S')startSlide();});
+
+function startSlide(){
+ if(state!=='play'||!pl||!pl.alive)return;
+ if(!(LEVELS[lvl]&&LEVELS[lvl].winter))return;
+ if(slideT>0||slideCd>0||!pl.grounded)return;
+ slideDir=pl.vx>0.2?1:(pl.vx<-0.2?-1:(pl.face||1));
+ slideH0=pl.h;
+ pl.h=26;
+ pl.y=pl.y+72-26;
+ slideT=26;slideCd=48;
+ sfx('jump');
+ burst(pl.x+pl.w/2,pl.y+pl.h,7,'#eaf6ff');
+}
+
+function drawSlide(){
+ const x=pl.x-cam.x+pl.w/2,y=pl.y+pl.h;
+ const f=spr('slide',0);
+ ctx.save();ctx.globalAlpha=.3;ctx.fillStyle='#0b1626';
+ ctx.beginPath();ctx.ellipse(x,y+2,32,4,0,0,6.29);ctx.fill();ctx.restore();
+ const hh=46;
+ const ww=(f&&f.bb&&f.bb.h>2)?hh*(f.bb.w/f.bb.h):hh*2;
+ ctx.save();
+ ctx.translate(x,y);
+ ctx.scale(slideDir>0?1:-1,1);
+ if(f&&f.bb&&f.bb.w>2){
+  ctx.drawImage(f.canvas,f.bb.x,f.bb.y,f.bb.w,f.bb.h,-ww/2,-hh+2,ww,hh);
+ }else{
+  ctx.fillStyle='#8d939a';ctx.fillRect(-ww/2,-22,ww,20);
+  ctx.fillStyle='#d9b08c';ctx.beginPath();ctx.arc(-ww/2+9,-16,8,0,6.29);ctx.fill();
+  ctx.fillStyle='#c9ced4';ctx.fillRect(ww/2-26,-14,24,8);
+ }
+ ctx.restore();
+ if(slideT%4===0)burst(x-slideDir*22,y-2,1,'#eaf6ff');
+}
+
+const _sl3=startLevel;
+startLevel=function(i){
+ _sl3(i);
+ slideT=0;slideCd=0;
+ slideLoad();
+};
+
+const _hurt3=hurt;
+hurt=function(a){
+ slideT=0;slideCd=0;
+ if(pl)pl.h=72;
+ _hurt3(a);
+};
+
+const _dj3=doJump;
+doJump=function(){ if(slideT>0)return; _dj3(); };
+
+const _upd3=update;
+update=function(){
+ _upd3();
+ const want=(state==='play'&&LEVELS[lvl]&&LEVELS[lvl].winter)?'flex':'none';
+ if(slideBtn.style.display!==want)slideBtn.style.display=want;
+ if(slideCd>0)slideCd--;
+ if(slideT>0){
+  slideT--;
+  if(pl&&pl.alive){
+   pl.vx=slideDir*9;
+   pl.face=slideDir;
+   const feet=pl.y+pl.h;
+   pl.h=26;
+   pl.y=feet-26;
+   if(slideT===0){
+    const f2=pl.y+pl.h;
+    pl.h=slideH0;
+    pl.y=f2-pl.h;
+   }
+  }
+ }
+};
+
+const _dp3=drawPlayer;
+drawPlayer=function(){
+ if(slideT>0&&pl&&pl.alive){
+  if(LEVELS[lvl]&&LEVELS[lvl].winter){drawIces();snows.forEach(drawSnow);}
+  drawSlide();
+  return;
+ }
+ _dp3();
+};
 </script>
 </body>
 </html>
