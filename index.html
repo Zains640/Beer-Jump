@@ -859,7 +859,7 @@ function startSlide(){
 function spawnBoss(){
  const L=LEVELS[lvl];
  const gy=L.gy||GROUND_Y;
- boss={x:Math.min(L.w-260,pl.x+400),y:gy-150,w:92,h:150,vx:0,vy:0,hp:3,inv:0,face:-1,
+ boss={x:Math.min(L.w-260,pl.x+400),y:gy-112,w:86,h:112,vx:0,vy:0,hp:3,inv:0,face:-1,
   grounded:true,stun:0,hits:0,need:1,phase:1,fat:1,boom:0,passive:false};
  bossPhase='chase';
  shake=12;sfx('roar');
@@ -1302,7 +1302,8 @@ function update(){
    boss.grounded=true;
    boss.face=(pl.x<boss.x)?-1:1;
   } else if(bossPhase==='chase'){
-   const dir=Math.sign(pl.x-boss.x)||-1;
+   const dxc=(pl.x+pl.w/2)-(boss.x+boss.w/2);
+   const dir=Math.abs(dxc)<16?(boss.face||-1):(dxc>0?1:-1);
    boss.face=dir;
    if(boss.stun>0){
     boss.stun--;
@@ -1321,16 +1322,18 @@ function update(){
     if(hits(boss,p)&&boss.vy>0){boss.y=p.y-boss.h;boss.vy=0;boss.grounded=true;}
    }
    if(boss.y+boss.h>gy){boss.y=gy-boss.h;boss.vy=0;boss.grounded=true;}
-   if(hits(pl,boss)&&pl.hurt<=0&&pl.vy<=1)hurt();
+   if(hits(pl,boss)&&pl.hurt<=0&&pl.vy<=1&&pl.y+pl.h>boss.y+boss.h*.32)hurt();
   } else if(bossPhase==='survive'||bossPhase==='grow'){
-   const dir=Math.sign(pl.x-boss.x)||-1;
+   const dxc=(pl.x+pl.w/2)-(boss.x+boss.w/2);
+   const dir=Math.abs(dxc)<20?(boss.face||-1):(dxc>0?1:-1);
    boss.face=dir;
    boss.vx=dir*(D.boss*1.85);
    boss.x+=boss.vx;
    if(boss.x<20)boss.x=20;
    if(boss.x+boss.w>L.w-20)boss.x=L.w-boss.w-20;
-   if(boss.grounded&&Math.random()<.10)boss.vy=-15.2;
-   boss.vy=Math.min(boss.vy+GRAV,MAXFALL);
+   const near=Math.abs(dxc)<280;
+   if(boss.grounded&&Math.random()<(near?.14:.07))boss.vy=-17;
+   boss.vy=Math.min(boss.vy+(boss.vy<0?GRAV*.55:GRAV*.4),MAXFALL);
    boss.y+=boss.vy;boss.grounded=false;
    for(const p of plats){
     if(!p.ground)continue;
@@ -1364,21 +1367,12 @@ function update(){
    }
   }
 
-  if(bossPhase==='chase'&&boss.inv<=0&&pl.vy>0&&hits(pl,boss)&&pl.y+pl.h<boss.y+boss.h*.55){
-   if(boss.stun>0){
-    boss.hp--;boss.inv=80;boss.stun=Math.max(boss.stun,55);
-    pl.vy=-12.5;pl.jumps=0;shake=12;sfx('bosshit');
-    burst(boss.x+boss.w/2,boss.y+12,18,'#ffd86b');
-    floatTxt(boss.x+boss.w/2,boss.y-12,'TREFFER','#ffd86b');
-    if(boss.hp<=0){
-     bossPhase='done';pl.vy=-14;
-     confetti(boss.x+boss.w/2,boss.y+40,44);
-     sfx('win');shake=20;stopMusic();
-     saveScore();unlockNext();
-     state='win';lock=60;
-    }
-   } else {
-    pl.vy=-9;sfx('block');
+  if(bossPhase==='chase'&&pl.vy>0&&hits(pl,boss)&&pl.y+pl.h<boss.y+boss.h*.62){
+   pl.vy=-12.5;pl.jumps=0;
+   if(boss.inv<=0){
+    boss.stun=150;shake=10;sfx('stun');
+    burst(boss.x+boss.w/2,boss.y+10,16,'#bfe6ff');
+    floatTxt(boss.x+boss.w/2,boss.y-12,'BETÄUBT','#bfe6ff');
    }
   }
  }
@@ -1388,7 +1382,22 @@ function update(){
   if(boss&&bossPhase==='chase'&&!c.dead&&hits(c,{x:boss.x,y:boss.y,w:boss.w,h:boss.h})){
    c.dead=true;
    burst(c.x,c.y,10,'#ffd86b');
-   if(boss.inv<=0){boss.stun=110;sfx('stun');floatTxt(boss.x+boss.w/2,boss.y-10,'BETÄUBT','#ffd86b');}
+   if(boss.inv<=0&&boss.stun>0){
+    boss.hp--;boss.inv=85;boss.stun=0;
+    shake=13;sfx('bosshit');
+    burst(boss.x+boss.w/2,boss.y+24,20,'#ffd86b');
+    floatTxt(boss.x+boss.w/2,boss.y-12,'TREFFER','#ffd86b');
+    if(boss.hp<=0){
+     bossPhase='done';pl.vy=-14;
+     confetti(boss.x+boss.w/2,boss.y+40,44);
+     sfx('win');shake=20;stopMusic();
+     saveScore();unlockNext();
+     state='win';lock=60;
+    }
+   } else if(boss.inv<=0){
+    sfx('dull');
+    floatTxt(boss.x+boss.w/2,boss.y-10,'ZUERST BETÄUBEN','#bfe6ff');
+   }
   }
  }
  cookieList=cookieList.filter(c=>!c.dead&&c.life>0&&c.x>-80&&c.x<L.w+80);
@@ -2333,9 +2342,10 @@ function drawHUD(){
   ctx.textAlign='left';
  }
  if(bossPhase==='chase'&&boss&&boss.hp>0){
-  ctx.textAlign='center';ctx.fillStyle=Math.floor(tick/10)%2?'#ffd86b':'#fff';
+  ctx.textAlign='center';
+  ctx.fillStyle=boss.stun>0?'#7ee081':(Math.floor(tick/10)%2?'#ffd86b':'#fff');
   ctx.font='bold 15px system-ui';
-  ctx.fillText('KEKSE WERFEN, DANN AUF DEN KOPF SPRINGEN',W/2,H-40);
+  ctx.fillText(boss.stun>0?'JETZT MIT EINEM KEKS TREFFEN':'AUF DEN KOPF SPRINGEN, DANN KEKS',W/2,H-40);
   ctx.textAlign='left';
  }
  if(bossPhase==='survive'){
