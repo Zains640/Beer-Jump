@@ -940,7 +940,6 @@ function winterStep(){
   const dx=(pl.x+pl.w/2)-(s.x+s.w/2);
   const sameTier=Math.abs((pl.y+pl.h)-(s.y+s.h))<170;
 
-  /* Schneemann laeuft immer auf den Spieler zu */
   if(s.fuse<=0){
    s.dir=Math.sign(dx)||s.dir;
    const near=Math.abs(dx)<76;
@@ -1214,7 +1213,6 @@ function update(){
   if(boss.inv>0)boss.inv--;
 
   if(bossPhase==='lure'){
-   /* Boss steht fest auf dem Boden */
    boss.y=gy-boss.h;
    boss.vy=0;
    boss.grounded=true;
@@ -1640,10 +1638,11 @@ function drawGrate(p,x,y){
  for(let i=3;i<w-2;i+=13)ctx.fillRect(x+i,y+1,2,2);
 }
 
+/* Kaffee-Loch: y ohne cam.y, wird in der verschobenen Welt gezeichnet */
 function drawPit(){
  const L=LEVELS[lvl];
  if(!L.pit)return;
- const x=L.pit[0]-cam.x, w=L.pit[1]-L.pit[0], y=(L.gy||GROUND_Y)-cam.y;
+ const x=L.pit[0]-cam.x, w=L.pit[1]-L.pit[0], y=(L.gy||GROUND_Y);
  const deep=190;
  ctx.fillStyle='#140c06';ctx.fillRect(x,y,w,deep);
  const gr=ctx.createLinearGradient(0,y,0,y+deep);
@@ -1842,6 +1841,7 @@ function drawEnemy(e){
  if(!drawSprite('enemy',fr,x,y,e.w*1.6,e.h*1.85,face,1,0,sq)){ctx.fillStyle='#222';ctx.fillRect(x-16,y-46,32,46);}
 }
 
+/* Schneemann: y ohne cam.y (Welt ist schon verschoben) */
 function drawSnow(s){
  if(s.dead)return;
  const x=s.x-cam.x+s.w/2,y=s.y+s.h;
@@ -1870,6 +1870,7 @@ function drawSnow(s){
  ctx.restore();
 }
 
+/* Winterdeko: alles in Weltkoordinaten, also ohne cam.y */
 function drawWinterStuff(){
  const L=LEVELS[lvl];
  const gy=L.gy||GROUND_Y;
@@ -1886,20 +1887,19 @@ function drawWinterStuff(){
 
  for(const c of ices){
   const x=c.x-cam.x;
-  if(!blit('wice',x-14,c.y-cam.y-4,28,28)) continue;
+  if(!blit('wice',x-14,c.y-4,28,28)) continue;
  }
  ctx.fillStyle='#eaf6ff';
- for(const b of balls){ctx.beginPath();ctx.arc(b.x-cam.x,b.y-cam.y,b.r,0,6.29);ctx.fill();}
+ for(const b of balls){ctx.beginPath();ctx.arc(b.x-cam.x,b.y,b.r,0,6.29);ctx.fill();}
  snows.forEach(drawSnow);
 
- /* Level 8: keine Laterne, kein Wegweiser */
  if(L.boss)return;
 
- const lx=(L.pit?L.pit[0]-190:2100)-cam.x;
+ const lx=2100-cam.x;
  if(lx>-160&&lx<W+160){
-  ctx.drawImage(GLOW,lx-130,gy-94-cam.y-130);
-  if(!blit('wlan',lx-18,gy-94-cam.y,36,64)){
-   ctx.fillStyle='#3a2a12';ctx.fillRect(lx-3,gy-60-cam.y,6,44);
+  ctx.drawImage(GLOW,lx-130,gy-94-130);
+  if(!blit('wlan',lx-18,gy-94,36,64)){
+   ctx.fillStyle='#3a2a12';ctx.fillRect(lx-3,gy-60,6,44);
   }
  }
 
@@ -1909,7 +1909,6 @@ function drawWinterStuff(){
  }
 }
 
-/* Spieler: gezeichnete Figur als Grundlage, Foto-Sprite darueber */
 function drawPlayerBody(x,y,w,h,face){
  ctx.save();
  ctx.translate(x,y);
@@ -1941,11 +1940,12 @@ function drawPlayerBody(x,y,w,h,face){
  ctx.restore();
 }
 
+/* Spieler: y ohne cam.y */
 function drawPlayer(){
  if(!pl.alive)return;
  const big=bossPhase==='grow'||bossPhase==='sumo';
  const sc=big?3.9:1;
- const x=pl.x-cam.x+pl.w/2,y=pl.y-cam.y+pl.h;
+ const x=pl.x-cam.x+pl.w/2,y=pl.y+pl.h;
  const bw2=pl.w*sc, bh2=pl.h*sc;
 
  ctx.save();
@@ -1981,15 +1981,16 @@ function drawPlayer(){
  ctx.restore();
 }
 
+/* Hand und Flaschen: y ohne cam.y */
 function drawHand(){
  if(!hand)return;
- const x=hand.x-cam.x, y=hand.y-cam.y;
+ const x=hand.x-cam.x, y=hand.y;
  const shake=hand.cd<26?Math.sin(tick*1.4)*3:0;
  ctx.drawImage(T_HAND,Math.round(x-45+shake),Math.round(y-62));
 }
 
 function drawBottle(b){
- const x=b.x-cam.x,y=b.y-cam.y;
+ const x=b.x-cam.x,y=b.y;
  ctx.save();ctx.translate(x,y);ctx.rotate(b.rot);
  ctx.fillStyle='#2f6b3f';rr(-7,-12,14,24,4);ctx.fill();
  ctx.fillStyle='#1f4a2b';ctx.fillRect(-3,-20,6,10);
@@ -1997,6 +1998,7 @@ function drawBottle(b){
  ctx.restore();
 }
 
+/* Boss: Fuesse ohne cam.y */
 function drawBoss(){
  if(!boss)return;
  const L=LEVELS[lvl];
@@ -2004,12 +2006,12 @@ function drawBoss(){
  const ginger=!!L.noCookie;
  const w=boss.w*(ginger?1.05:1.75), hh=boss.h*1.05;
  const x=boss.x-cam.x+boss.w/2;
- const feetY=(boss.grounded?gyB:boss.y+boss.h)-cam.y;
+ const feetY=boss.grounded?gyB:boss.y+boss.h;
  const wobble=boss.stun>0?Math.sin(tick*.4)*.06:0;
 
  ctx.save();
  ctx.globalAlpha=.35;ctx.fillStyle=boss.stun>0?'#ffd86b':(ginger?'#d9a15a':'#4fa8e0');
- ctx.beginPath();ctx.ellipse(x,gyB-cam.y,boss.w*.62,8,0,0,6.29);ctx.fill();
+ ctx.beginPath();ctx.ellipse(x,gyB,boss.w*.62,8,0,0,6.29);ctx.fill();
  ctx.restore();
 
  const kind=ginger?'ginger':'boss';
@@ -2046,6 +2048,7 @@ function drawBoss(){
  }
 }
 
+/* Sprechblase wird NACH dem Welt-Reset gezeichnet -> hier mit cam.y */
 function drawBubble(){
  if(!boss)return;
  const bx=Math.max(160,Math.min(W-160,boss.x-cam.x+boss.w/2));
@@ -2061,10 +2064,11 @@ function drawBubble(){
  ctx.restore();
 }
 
+/* Glassprechblase: IN der Welt -> ohne cam.y */
 function drawGlassBubble(){
  if(!glassBubble||!pl)return;
  const bx=Math.max(170,Math.min(W-170,pl.x-cam.x+pl.w/2));
- const by=pl.y-cam.y-22, bw=300, bh=104;
+ const by=pl.y-22, bw=300, bh=104;
  ctx.save();
  ctx.fillStyle='#fff';ctx.strokeStyle='#1a0016';ctx.lineWidth=3;
  rr(bx-bw/2,by-bh,bw,bh,14);ctx.fill();ctx.stroke();
