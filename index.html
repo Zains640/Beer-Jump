@@ -1367,9 +1367,23 @@ function update(){
    }
   }
 
-  if(bossPhase==='chase'&&boss.inv<=0&&pl.vy>0&&hits(pl,boss)&&pl.y+pl.h<boss.y+boss.h*.62){
+  if(bossPhase==='chase'&&pl.vy>0&&hits(pl,boss)&&pl.y+pl.h<boss.y+boss.h*.62){
    pl.vy=-12.5;pl.jumps=0;
-   if(boss.stun>0){
+   if(boss.inv<=0){
+    boss.stun=150;
+    shake=10;sfx('stun');
+    burst(boss.x+boss.w/2,boss.y+12,16,'#bfe6ff');
+    floatTxt(boss.x+boss.w/2,boss.y-12,'BETÄUBT','#bfe6ff');
+   }
+  }
+ }
+
+ for(const c of cookieList){
+  c.x+=c.vx;c.y+=c.vy;c.vy+=.12;c.rot+=.42;c.life--;
+  if(boss&&bossPhase==='chase'&&!c.dead&&hits(c,{x:boss.x,y:boss.y,w:boss.w,h:boss.h})){
+   c.dead=true;
+   burst(c.x,c.y,10,'#ffd86b');
+   if(boss.inv<=0&&boss.stun>0){
     boss.hp--;boss.inv=85;boss.stun=0;
     shake=13;sfx('bosshit');
     burst(boss.x+boss.w/2,boss.y+12,18,'#ffd86b');
@@ -1381,20 +1395,9 @@ function update(){
      saveScore();unlockNext();
      state='win';lock=60;
     }
-   } else {
+   } else if(boss.inv<=0){
     sfx('block');
-   }
-  }
- }
-
- for(const c of cookieList){
-  c.x+=c.vx;c.y+=c.vy;c.vy+=.12;c.rot+=.42;c.life--;
-  if(boss&&bossPhase==='chase'&&!c.dead&&hits(c,{x:boss.x,y:boss.y,w:boss.w,h:boss.h})){
-   c.dead=true;
-   burst(c.x,c.y,10,'#ffd86b');
-   if(boss.inv<=0){
-    boss.stun=130;sfx('stun');
-    floatTxt(boss.x+boss.w/2,boss.y-10,'BETÄUBT','#ffd86b');
+    floatTxt(boss.x+boss.w/2,boss.y-10,'ZUERST AUF DEN KOPF','#bfe6ff');
    }
   }
  }
@@ -2343,7 +2346,7 @@ function drawHUD(){
   ctx.textAlign='center';
   ctx.fillStyle=boss.stun>0?'#7ee081':(Math.floor(tick/10)%2?'#ffd86b':'#fff');
   ctx.font='bold 15px system-ui';
-  ctx.fillText(boss.stun>0?'JETZT AUF DEN KOPF SPRINGEN':'BEWIRF IHN MIT KEKSEN',W/2,H-40);
+  ctx.fillText(boss.stun>0?'JETZT MIT EINEM KEKS TREFFEN':'AUF DEN KOPF SPRINGEN, DANN KEKS',W/2,H-40);
   ctx.textAlign='left';
  }
  if(bossPhase==='survive'){
