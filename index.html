@@ -502,7 +502,7 @@ const keys={};
 try{best=+(localStorage.getItem('bierjagd_best')||0);}catch(e){}
 try{const s=JSON.parse(localStorage.getItem('bierjagd_scores')||'[]');if(Array.isArray(s))scores=s;}catch(e){}
 try{playerName=localStorage.getItem('bj_name')||'';}catch(e){}
-try{unlocked=Math.max(0,Math.min(7,+(localStorage.getItem('bj_prog')||0)));}catch(e){}
+try{unlocked=Math.max(0,Math.min(7,+(localStorage.getItem('bj_prog2')||0)));}catch(e){}
 
 function fmtTime(ms){
  const t=Math.max(0,Math.floor(ms/1000));
@@ -565,7 +565,7 @@ function toScore(){
 function unlockNext(){
  if(lvl+1>unlocked){
   unlocked=Math.min(7,lvl+1);
-  try{localStorage.setItem('bj_prog',String(unlocked));}catch(e){}
+  try{localStorage.setItem('bj_prog2',String(unlocked));}catch(e){}
  }
 }
 
@@ -804,7 +804,7 @@ function askCheat(){
  try{p=prompt('Passwort eingeben:')||'';}catch(e){}
  if(p.trim().toLowerCase()==='chleo'){
   unlocked=7;
-  try{localStorage.setItem('bj_prog','7');}catch(e){}
+  try{localStorage.setItem('bj_prog2','7');}catch(e){}
   cheatMsg=200;
   sfx('cheat');
  } else {
@@ -854,6 +854,17 @@ function startSlide(){
  pl.face=slideDir;
  whoosh(.75);
  burst(pl.x+pl.w/2,pl.y+pl.h,7,'#eaf6ff');
+}
+
+function spawnBoss(){
+ const L=LEVELS[lvl];
+ const gy=L.gy||GROUND_Y;
+ boss={x:Math.min(L.w-260,pl.x+400),y:gy-150,w:92,h:150,vx:0,vy:0,hp:3,inv:0,face:-1,
+  grounded:true,stun:0,hits:0,need:1,phase:1,fat:1,boom:0,passive:false};
+ bossPhase='chase';
+ shake=12;sfx('roar');
+ burst(boss.x+boss.w/2,boss.y+boss.h*.4,26,'#9fd8ff');
+ floatTxt(boss.x+boss.w/2,boss.y-16,'DIE BARDAME','#ffd86b');
 }
 
 function doJump(){
@@ -1290,6 +1301,27 @@ function update(){
    boss.vy=0;
    boss.grounded=true;
    boss.face=(pl.x<boss.x)?-1:1;
+  } else if(bossPhase==='chase'){
+   const dir=Math.sign(pl.x-boss.x)||-1;
+   boss.face=dir;
+   if(boss.stun>0){
+    boss.stun--;
+    boss.vx*=.9;
+   } else {
+    boss.vx=dir*(D.boss*1.1);
+   }
+   boss.x+=boss.vx;
+   if(boss.x<20)boss.x=20;
+   if(boss.x+boss.w>L.w-20)boss.x=L.w-boss.w-20;
+   if(boss.grounded&&boss.stun<=0&&Math.random()<.05)boss.vy=-13.5;
+   boss.vy=Math.min(boss.vy+GRAV,MAXFALL);
+   boss.y+=boss.vy;boss.grounded=false;
+   for(const p of plats){
+    if(!p.ground)continue;
+    if(hits(boss,p)&&boss.vy>0){boss.y=p.y-boss.h;boss.vy=0;boss.grounded=true;}
+   }
+   if(boss.y+boss.h>gy){boss.y=gy-boss.h;boss.vy=0;boss.grounded=true;}
+   if(hits(pl,boss)&&pl.hurt<=0&&pl.vy<=1)hurt();
   } else if(bossPhase==='survive'||bossPhase==='grow'){
    const dir=Math.sign(pl.x-boss.x)||-1;
    boss.face=dir;
@@ -1331,10 +1363,33 @@ function update(){
     state='win';lock=60;stopMusic();
    }
   }
+
+  if(bossPhase==='chase'&&boss.inv<=0&&pl.vy>0&&hits(pl,boss)&&pl.y+pl.h<boss.y+boss.h*.55){
+   if(boss.stun>0){
+    boss.hp--;boss.inv=80;boss.stun=Math.max(boss.stun,55);
+    pl.vy=-12.5;pl.jumps=0;shake=12;sfx('bosshit');
+    burst(boss.x+boss.w/2,boss.y+12,18,'#ffd86b');
+    floatTxt(boss.x+boss.w/2,boss.y-12,'TREFFER','#ffd86b');
+    if(boss.hp<=0){
+     bossPhase='done';pl.vy=-14;
+     confetti(boss.x+boss.w/2,boss.y+40,44);
+     sfx('win');shake=20;stopMusic();
+     saveScore();unlockNext();
+     state='win';lock=60;
+    }
+   } else {
+    pl.vy=-9;sfx('block');
+   }
+  }
  }
 
  for(const c of cookieList){
   c.x+=c.vx;c.y+=c.vy;c.vy+=.12;c.rot+=.42;c.life--;
+  if(boss&&bossPhase==='chase'&&!c.dead&&hits(c,{x:boss.x,y:boss.y,w:boss.w,h:boss.h})){
+   c.dead=true;
+   burst(c.x,c.y,10,'#ffd86b');
+   if(boss.inv<=0){boss.stun=110;sfx('stun');floatTxt(boss.x+boss.w/2,boss.y-10,'BETÄUBT','#ffd86b');}
+  }
  }
  cookieList=cookieList.filter(c=>!c.dead&&c.life>0&&c.x>-80&&c.x<L.w+80);
 
@@ -2171,7 +2226,7 @@ function drawBoss(){
 
  const kind=ginger?'ginger':'boss';
  const fr=(ginger?(bossPhase==='survive'||bossPhase==='grow'||bossPhase==='sumo'||bossPhase==='sink'?1:0)
-   :(cine>0||boss.vx!==0||boss.stun>0?1:0));
+   :(cine>0||bossPhase==='chase'||boss.stun>0?1:0));
  const rot=boss.face*.05*Math.sin(tick*.12)+wobble;
  const sq=boss.grounded?1+Math.sin(tick*.2)*.03:1.06;
  const drawn=drawSprite(kind,fr,x,feetY,w,hh,boss.face,boss.inv>0&&Math.floor(tick/4)%2?.6:1,rot,sq);
@@ -2262,6 +2317,12 @@ function drawHUD(){
  ctx.fillStyle='#fff';ctx.font='bold 17px system-ui';
  ctx.fillText(boss?(LEVELS[lvl].noCookie?'DER LEBKUCHENMANN':'BOSS-KAMPF')
    :(LEVELS[lvl].bonus?'BONUS':(LEVELS[lvl].winter?'SCHLUCHT '+(lvl+1):'LEVEL '+(lvl+1)+' / 5')),260,32);
+ if(boss&&!LEVELS[lvl].noCookie){
+  for(let i=0;i<3;i++){
+   ctx.fillStyle=i<boss.hp?'#ff5aa8':'rgba(255,255,255,.18)';
+   ctx.beginPath();ctx.arc(432+i*22,25,7,0,6.29);ctx.fill();
+  }
+ }
  for(let i=0;i<livesMax;i++){
   ctx.fillStyle=i<lives?'#ff4f6d':'rgba(255,255,255,.2)';
   ctx.beginPath();ctx.arc(W-40-i*30,25,9,0,6.29);ctx.fill();
@@ -2269,6 +2330,12 @@ function drawHUD(){
  if(bossPhase==='lure'&&LEVELS[lvl].noCookie){
   ctx.textAlign='center';ctx.fillStyle='#bfe6ff';ctx.font='bold 15px system-ui';
   ctx.fillText('LOCKE DEN SCHNEEMANN AUF DAS GITTER UND LASSE IHN DORT EXPLODIEREN',W/2,H-40);
+  ctx.textAlign='left';
+ }
+ if(bossPhase==='chase'&&boss&&boss.hp>0){
+  ctx.textAlign='center';ctx.fillStyle=Math.floor(tick/10)%2?'#ffd86b':'#fff';
+  ctx.font='bold 15px system-ui';
+  ctx.fillText('KEKSE WERFEN, DANN AUF DEN KOPF SPRINGEN',W/2,H-40);
   ctx.textAlign='left';
  }
  if(bossPhase==='survive'){
@@ -2436,7 +2503,7 @@ function render(){
  if(state==='pause')overlay('PAUSE','Weiter mit dem Pausenknopf','oder MENU zum Verlassen');
  if(state==='clear')overlay('LEVEL '+(lvl+1)+' GESCHAFFT','Bier gesammelt: '+beers,'Tippen = weiter');
  if(state==='over')overlay('GAME OVER','Bier gesammelt: '+beers+'  ·  '+fmtTime(playMs),'Tippen = Highscore');
- if(state==='win')overlay(lvl===BOSS2?'LEBKUCHENMANN BESIEGT!':'MONSTER BESIEGT!','Bier gesammelt: '+beers+'  ·  '+fmtTime(playMs),'Tippen = weiter');
+ if(state==='win')overlay(lvl===BOSS2?'LEBKUCHENMANN BESIEGT!':'BARDAME BESIEGT!','Bier gesammelt: '+beers+'  ·  '+fmtTime(playMs),'Tippen = weiter');
  if(!ready&&state==='menu'){
   ctx.fillStyle='rgba(0,0,0,.5)';ctx.fillRect(0,H-46,W,46);
   ctx.fillStyle='#fff';ctx.font='14px system-ui';ctx.textAlign='center';
