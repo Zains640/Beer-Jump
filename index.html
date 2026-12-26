@@ -856,6 +856,18 @@ function startSlide(){
  burst(pl.x+pl.w/2,pl.y+pl.h,7,'#eaf6ff');
 }
 
+function fatten(f){
+ if(!boss)return;
+ const bottom=boss.y+boss.h;
+ boss.fat=f;
+ boss.w=56*f;
+ boss.h=118*f;
+ boss.y=bottom-boss.h;
+ if(boss.x+boss.w>LEVELS[lvl].w-20)boss.x=LEVELS[lvl].w-20-boss.w;
+ burst(boss.x+boss.w/2,boss.y+boss.h*.4,18,'#ff9ad0');
+ shake=14;sfx('boom');
+}
+
 function spawnBoss(){
  const L=LEVELS[lvl];
  const gy=L.gy||GROUND_Y;
@@ -864,7 +876,7 @@ function spawnBoss(){
  bossPhase='chase';
  shake=12;sfx('roar');
  burst(boss.x+boss.w/2,boss.y+boss.h*.4,26,'#9fd8ff');
- floatTxt(boss.x+boss.w/2,boss.y-16,'DIE BARDAME','#ffd86b');
+ floatTxt(boss.x+boss.w/2,boss.y-16,'DAS KRÜMELMONSTER','#ffd86b');
 }
 
 function doJump(){
@@ -929,12 +941,13 @@ function startSumo(){
  bossPhase='sumo';sumoMeter=50;sumoShake=0;growT=0;
  sfx('roar');shake=16;
  floatTxt(3000,760,'SUMO!','#ffd86b');
+ floatTxt(3000,800,'SCHNELL TIPPEN!','#fff');
 }
 
 function sumoPush(){
  if(bossPhase!=='sumo')return;
- sumoMeter=Math.min(100,sumoMeter+2.6);
- sumoShake=6;
+ sumoMeter=Math.min(100,sumoMeter+5);
+ sumoShake=7;
  sfx('push');
  if(sumoMeter>=100)winSumo();
 }
@@ -949,8 +962,21 @@ function winSumo(){
 }
 
 function sumoLose(){
- bossPhase='survive';surviveT=1800;growT=0;
- shake=16;sfx('hurt');
+ bossPhase='survive';surviveT=1800;growT=0;sumoMeter=50;
+ if(boss){
+  boss.w=206;boss.h=283;boss.fat=2.4;
+  boss.y=880-boss.h;
+  boss.x=Math.min(LEVELS[lvl].w-300,boss.x+200);
+  boss.face=-1;
+ }
+ if(pl){
+  pl.x=Math.max(80,pl.x-150);
+  pl.y=880-pl.h;
+  pl.vy=0;
+  pl.hurt=45;
+ }
+ shake=18;sfx('hurt');
+ burst(pl.x+pl.w/2,pl.y+pl.h,18,'#ff9fb8');
  floatTxt(pl.x+pl.w/2,pl.y-20,'ABGEWEHRT!','#ff9fb8');
  floatTxt(pl.x+pl.w/2,pl.y+14,'WIEDER 30 SEKUNDEN','#fff');
 }
@@ -1346,16 +1372,20 @@ function update(){
     else hurt();
    }
   } else if(bossPhase==='sumo'){
-   const px=L.pit[0]+80;
-   const bx=px-boss.w/2+((sumoMeter-50)/50)*70;
+   const px0=L.pit[0]+80;
+   sumoMeter=Math.max(0,Math.min(100,sumoMeter-(0.7+diff*0.15)));
+   const bx=px0-boss.w/2+((sumoMeter-50)/50)*100;
    boss.x+=(bx-boss.x)*.25;
    boss.y+=(gy-boss.h-boss.y)*.3;
    boss.face=-1;
-   const tx2=L.pit[0]-110-((sumoMeter-50)/50)*30;
+   const tx2=L.pit[0]-140-((sumoMeter-50)/50)*40;
    pl.x+=(tx2-pl.x)*.3;
    pl.y=gy-pl.h;
    pl.face=1;
-   if(Math.random()<.25)burst(boss.x+boss.w/2,gy-6,1,'#eaf4ff');
+   if(Math.random()<.3)burst(boss.x+boss.w/2,gy-6,1,'#eaf4ff');
+   if(Math.random()<.25)burst(pl.x+pl.w/2,gy-6,1,'#eaf4ff');
+   if(sumoMeter>=100)winSumo();
+   else if(sumoMeter<=0)sumoLose();
   } else if(bossPhase==='sink'){
    boss.x+=(boss.sinkX-boss.x)*.2;
    boss.y+=4.2;
@@ -1398,10 +1428,16 @@ function update(){
       bossPhase='done';pl.vy=-14;
       confetti(boss.x+boss.w/2,boss.y+40,44);
       sfx('win');shake=20;stopMusic();
-      saveScore();unlockNext();
+      unlockNext();
       state='win';lock=60;
+     } else if(boss.hp===2){
+      fatten(1.35);
+      floatTxt(boss.x+boss.w/2,boss.y-12,'GRÖSSER!','#9fd8ff');
+      floatTxt(boss.x+boss.w/2,boss.y-34,'NOCH '+boss.need+' TREFFER','#ffd86b');
      } else {
-      floatTxt(boss.x+boss.w/2,boss.y-12,'NOCH '+boss.need+' TREFFER','#9fd8ff');
+      fatten(1.8);
+      floatTxt(boss.x+boss.w/2,boss.y-12,'NOCH GRÖSSER!','#9fd8ff');
+      floatTxt(boss.x+boss.w/2,boss.y-34,'NOCH '+boss.need+' TREFFER','#ffd86b');
      }
     } else {
      floatTxt(boss.x+boss.w/2,boss.y-12,'TREFFER '+boss.hits+'/'+boss.need,'#ffd86b');
@@ -2311,17 +2347,24 @@ function drawGlassBubble(){
 
 function drawSumoUI(){
  if(bossPhase!=='sumo')return;
- ctx.fillStyle='rgba(20,2,16,.55)';ctx.fillRect(0,H-118,W,118);
+ const bw=560, bx=W/2-bw/2, by=H*.40, bh=30;
  ctx.textAlign='center';
- ctx.fillStyle='#ffd86b';ctx.font='bold 26px system-ui';
- ctx.fillText('SCHNELL TIPPEN!',W/2,H-84);
- const bw=420, bx=W/2-bw/2, by=H-64;
- ctx.fillStyle='rgba(0,0,0,.55)';rr(bx,by,bw,26,13);ctx.fill();
- ctx.fillStyle=sumoMeter>66?'#7ee081':(sumoMeter>33?'#ffd86b':'#ff6b8a');
- rr(bx+3,by+3,(bw-6)*(sumoMeter/100),20,10);ctx.fill();
- ctx.strokeStyle='#fff';ctx.lineWidth=2.5;rr(bx,by,bw,26,13);ctx.stroke();
- ctx.fillStyle='#fff';ctx.font='bold 14px system-ui';
- ctx.fillText('in das Kaffee-Loch schieben',W/2,H-22);
+ ctx.fillStyle='#ffd86b';ctx.font='bold 21px system-ui';
+ ctx.fillText('SCHNELL TIPPEN!',W/2,by-46);
+ ctx.font='bold 14px system-ui';
+ ctx.textAlign='left';ctx.fillStyle='#9fd8ff';ctx.fillText('DU',bx,by+bh+24);
+ ctx.textAlign='right';ctx.fillStyle='#ff9fb8';ctx.fillText('BOSS',bx+bw,by+bh+24);
+
+ ctx.fillStyle='rgba(0,0,0,.62)';rr(bx,by,bw,bh,15);ctx.fill();
+ const cxp=bx+bw/2, px=bx+bw*(sumoMeter/100);
+ ctx.fillStyle=sumoMeter>50?'#7ee081':'#ff6b8a';
+ if(px>cxp+1){rr(cxp,by+3,px-cxp,bh-6,10);ctx.fill();}
+ else if(px<cxp-1){rr(px,by+3,cxp-px,bh-6,10);ctx.fill();}
+ ctx.strokeStyle='#fff';ctx.lineWidth=3;
+ ctx.beginPath();ctx.moveTo(cxp,by-7);ctx.lineTo(cxp,by+bh+7);ctx.stroke();
+ ctx.fillStyle='#fff';ctx.strokeStyle='#1a0016';ctx.lineWidth=2;
+ ctx.beginPath();ctx.arc(px,by+bh/2,10,0,6.29);ctx.fill();ctx.stroke();
+ ctx.strokeStyle='#ffd86b';ctx.lineWidth=3;rr(bx,by,bw,bh,15);ctx.stroke();
  ctx.textAlign='left';
 }
 
@@ -2527,7 +2570,10 @@ function render(){
  if(state==='pause')overlay('PAUSE','Weiter mit dem Pausenknopf','oder MENU zum Verlassen');
  if(state==='clear')overlay('LEVEL '+(lvl+1)+' GESCHAFFT','Bier gesammelt: '+beers,'Tippen = weiter');
  if(state==='over')overlay('GAME OVER','Bier gesammelt: '+beers+'  ·  '+fmtTime(playMs),'Tippen = Highscore');
- if(state==='win')overlay(lvl===BOSS2?'LEBKUCHENMANN BESIEGT!':'BARDAME BESIEGT!','Bier gesammelt: '+beers+'  ·  '+fmtTime(playMs),'Tippen = weiter');
+ if(state==='win'){
+  if(lvl===BOSS2)overlay('LEBKUCHENMANN BESIEGT!','tippen für das Menü','');
+  else overlay('KRÜMELMONSTER BOSS BESIEGT','tippen für Level 7','');
+ }
  if(!ready&&state==='menu'){
   ctx.fillStyle='rgba(0,0,0,.5)';ctx.fillRect(0,H-46,W,46);
   ctx.fillStyle='#fff';ctx.font='14px system-ui';ctx.textAlign='center';
@@ -2552,7 +2598,7 @@ function loop(t){
   while(acc>=16.667&&steps<3){update();acc-=16.667;steps++;}
   if(acc>50)acc=0;
   render();
- }catch(e){errMsg=e.message+' @'+(e.latency||e.lineno||0);}
+ }catch(e){errMsg=e.message+' @'+(e.lineno||0);}
  requestAnimationFrame(loop);
 }
 loadAll();
