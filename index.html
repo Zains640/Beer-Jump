@@ -888,7 +888,7 @@ function throwCookie(){
  if(!LEVELS[lvl]||!LEVELS[lvl].boss||LEVELS[lvl].noCookie)return;
  if(cookieCd>0)return;
  cookieCd=15;
- cookieList.push({x:pl.x+pl.w/2+pl.face*16,y:pl.y+pl.h*.42,vx:pl.face*9.6,vy:-1.1,rot:0,life:120});
+ cookieList.push({x:pl.x+pl.w/2+pl.face*16,y:pl.y+pl.h*.42,vx:pl.face*9.6,vy:-1.1,rot:0,life:120,w:20,h:20});
  sfx('throw');
 }
 
@@ -1380,7 +1380,7 @@ function update(){
 
  for(const c of cookieList){
   c.x+=c.vx;c.y+=c.vy;c.vy+=.12;c.rot+=.42;c.life--;
-  if(boss&&bossPhase==='chase'&&!c.dead&&hits(c,{x:boss.x,y:boss.y,w:boss.w,h:boss.h})){
+  if(boss&&bossPhase==='chase'&&!c.dead&&hits({x:c.x-11,y:c.y-11,w:22,h:22},{x:boss.x,y:boss.y,w:boss.w,h:boss.h})){
    c.dead=true;
    burst(c.x,c.y,10,'#ffd86b');
    if(boss.inv<=0&&boss.stun>0){
