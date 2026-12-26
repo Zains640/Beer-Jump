@@ -1384,16 +1384,27 @@ function update(){
    c.dead=true;
    burst(c.x,c.y,10,'#ffd86b');
    if(boss.inv<=0&&boss.stun>0){
-    boss.hp--;boss.inv=85;boss.stun=0;
-    shake=13;sfx('bosshit');
-    burst(boss.x+boss.w/2,boss.y+12,18,'#ffd86b');
-    floatTxt(boss.x+boss.w/2,boss.y-12,'TREFFER','#ffd86b');
-    if(boss.hp<=0){
-     bossPhase='done';pl.vy=-14;
-     confetti(boss.x+boss.w/2,boss.y+40,44);
-     sfx('win');shake=20;stopMusic();
-     saveScore();unlockNext();
-     state='win';lock=60;
+    boss.hits++;
+    boss.stun=0;boss.inv=60;
+    shake=11;sfx('bosshit');
+    burst(boss.x+boss.w/2,boss.y+12,16,'#ffd86b');
+    if(boss.hits>=boss.need){
+     boss.hits=0;
+     boss.hp--;
+     boss.need*=2;
+     shake=17;
+     burst(boss.x+boss.w/2,boss.y+boss.h/2,24,'#fff');
+     if(boss.hp<=0){
+      bossPhase='done';pl.vy=-14;
+      confetti(boss.x+boss.w/2,boss.y+40,44);
+      sfx('win');shake=20;stopMusic();
+      saveScore();unlockNext();
+      state='win';lock=60;
+     } else {
+      floatTxt(boss.x+boss.w/2,boss.y-12,'NOCH '+boss.need+' TREFFER','#9fd8ff');
+     }
+    } else {
+     floatTxt(boss.x+boss.w/2,boss.y-12,'TREFFER '+boss.hits+'/'+boss.need,'#ffd86b');
     }
    } else if(boss.inv<=0){
     sfx('block');
@@ -2332,6 +2343,8 @@ function drawHUD(){
    ctx.fillStyle=i<boss.hp?'#ff5aa8':'rgba(255,255,255,.18)';
    ctx.beginPath();ctx.arc(432+i*22,25,7,0,6.29);ctx.fill();
   }
+  ctx.fillStyle='#ffd86b';ctx.font='bold 12px system-ui';
+  ctx.fillText('TREFFER '+boss.hits+' / '+boss.need,356,45);
  }
  for(let i=0;i<livesMax;i++){
   ctx.fillStyle=i<lives?'#ff4f6d':'rgba(255,255,255,.2)';
@@ -2539,7 +2552,7 @@ function loop(t){
   while(acc>=16.667&&steps<3){update();acc-=16.667;steps++;}
   if(acc>50)acc=0;
   render();
- }catch(e){errMsg=e.message+' @'+(e.lineno||0);}
+ }catch(e){errMsg=e.message+' @'+(e.latency||e.lineno||0);}
  requestAnimationFrame(loop);
 }
 loadAll();
