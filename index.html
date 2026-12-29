@@ -299,13 +299,17 @@ const SRC={
  wheizen:[{f:'sprites/wheizen.png',id:'POcU4fg8yFCYqn.0'}],
  cookie:[{f:'sprites/cookie.png',id:'PYtTeuItXyCnzM.0'}],
  hand:[{f:'sprites/hand.png',id:'5p8qEEHx0i3jJ8.0'}],
- bbroken:[{f:'sprites/bbroken.png',id:'qbQwYa6U67v2my.0'}]
+ bbroken:[{f:'sprites/bbroken.png',id:'qbQwYa6U67v2my.0'}],
+ door:[{f:'sprites/door.png',id:'NrnBGYPzwskdWh.0'}],
+ doorbonus:[{f:'sprites/doorbonus.png',id:'LiC7KySNEi4B24.0'}],
+ flag:[{f:'sprites/flag.png',id:'3n7xPgAHbFSnMk.0'}]
 };
 const SPR={player:[],boss:[],ginger:[],enemy:[],atk:[],slide:[],snow1:[],snow2:[],snow3:[],
  wbg:[],wslab:[],wpine:[],wpal:[],wice:[],wcoffee:[],wbr:[],wdoor:[],wlan:[],wsign:[],
- kbg:[],bbar:[],mmenu:[],plat:[],gnd:[],crate:[],bier:[],bblock:[],wheizen:[],cookie:[],hand:[],bbroken:[]};
+ kbg:[],bbar:[],mmenu:[],plat:[],gnd:[],crate:[],bier:[],bblock:[],wheizen:[],cookie:[],hand:[],bbroken:[],
+ door:[],doorbonus:[],flag:[]};
 const NOKEY=['kbg','bbar','mmenu'];
-const MAGKEY=['plat','gnd','crate'];
+const MAGKEY=['plat','gnd','crate','door','doorbonus','flag'];
 
 function rawLoad(e){
  return new Promise(res=>{
@@ -368,7 +372,7 @@ function keyOut(img,mag){
  for(let i=0,k=0;i<p.length;i+=4,k++){
   const r=p[i],gc=p[i+1],b=p[i+2];
   let hit=p[i+3]<205||dist(r,gc,b)<64;
-  if(!hit&&mag&&r>132&&gc<126&&b>74&&(r-gc)>42)hit=true;
+  if(!hit&&r>112&&b>82&&(r-gc)>30&&gc<Math.min(r,b)-14)hit=true;
   if(hit)cand[k]=1;
  }
 
@@ -2170,21 +2174,21 @@ function drawQ(){
 
 function drawDoor(d){
  const x=d.x-cam.x, y=d.y;
- if(x>W+80||x+d.w<-80)return;
+ if(x>W+120||x+d.w<-120)return;
  const used=d.real&&doorUsed;
+ const bonusDoor=d.real&&!used;
+ const dw=d.w+18, dh=d.h+14;
+ const dx=x-9, dy=y-10;
+ if(bonusDoor)ctx.drawImage(GLOW,dx+dw/2-150,dy+dh*.58-150);
+ if(bonusDoor&&blit('doorbonus',dx,dy,dw,dh))return;
+ if(blit('door',dx,dy,dw,dh,used?.55:1))return;
  ctx.fillStyle='rgba(0,0,0,.3)';ctx.fillRect(x+4,y+6,d.w,d.h);
  ctx.fillStyle=used?'#4a3020':'#6b3f22';
  rr(x,y,d.w,d.h,4);ctx.fill();
  ctx.strokeStyle='#2a1608';ctx.lineWidth=3;rr(x,y,d.w,d.h,4);ctx.stroke();
  const hx=x+d.w-11, hy=y+d.h*.55;
- if(d.real&&!used){
-  ctx.drawImage(GLOW,hx-130,hy-130);
-  ctx.fillStyle='#ffd86b';ctx.strokeStyle='#8a5a00';ctx.lineWidth=2;
-  ctx.beginPath();ctx.arc(hx,hy,4.5,0,6.29);ctx.fill();ctx.stroke();
- } else {
-  ctx.fillStyle=d.real?'#8a8a8a':'#c9a24a';
-  ctx.beginPath();ctx.arc(hx,hy,3.6,0,6.29);ctx.fill();
- }
+ ctx.fillStyle=used?'#8a8a8a':'#c9a24a';
+ ctx.beginPath();ctx.arc(hx,hy,3.6,0,6.29);ctx.fill();
 }
 
 function drawGlass(){
@@ -2244,6 +2248,13 @@ function drawGoal(){
   }
   ctx.fillStyle='#eaf4ff';ctx.font='bold 13px system-ui';ctx.textAlign='center';
   ctx.fillText('ZIEL',x+26,y+goal.h+22);ctx.textAlign='left';
+  return;
+ }
+ const fw=64, fh=112;
+ if(blit('flag',x+goal.w/2-fw/2,y+goal.h-fh,fw,fh)){
+  ctx.fillStyle='#ffd86b';ctx.font='bold 13px system-ui';ctx.textAlign='center';
+  ctx.fillText('ZIEL',x+goal.w/2,y-8);
+  ctx.textAlign='left';
   return;
  }
  ctx.fillStyle='#c9d2d8';ctx.fillRect(x+2,y,8,goal.h);
