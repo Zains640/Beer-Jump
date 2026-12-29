@@ -393,7 +393,6 @@ function keyOut(img,mag){
  for(let i=0;i<p.length;i+=4){
   if(p[i+3]===0)continue;
   const r=p[i],gc=p[i+1],b=p[i+2];
-  if(dist(r,gc,b)<96)p[i+3]=Math.min(p[i+3],110);
   const mn=r<b?r:b;
   if(gc<mn-12&&r>76&&b>48)p[i+1]=gc+(mn-gc)*.92;
  }
@@ -1497,13 +1496,7 @@ function update(){
   if(pl.hurt<=0&&hits(pl,{x:b.x-8,y:b.y-14,w:16,h:28})){
    b.dead=true;burst(b.x,b.y,8,'#7ec8a0');addShard(b.x,b.y+10);hurt();continue;
   }
-  for(const p of plats){
-   if(p.gone)continue;
-   if(b.y+12>p.y&&b.y-8<p.y+p.h&&b.x>p.x&&b.x<p.x+p.w){
-    b.dead=true;burst(b.x,p.y,6,'#7ec8a0');sfx('crack');addShard(b.x,p.y);break;
-   }
-  }
-  if(b.y>gy+80){b.dead=true;addShard(b.x,gy);}
+  if(b.y>gy+80){b.dead=true;burst(b.x,gy,6,'#7ec8a0');addShard(b.x,gy);}
  }
  bottleList=bottleList.filter(b=>!b.dead);
 
