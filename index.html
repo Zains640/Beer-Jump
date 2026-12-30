@@ -441,17 +441,18 @@ async function loadAll(){
  ready=true;
 }
 
-/* ===== ROSA-RESTE ENTFERNEN (Kiste, Boss, Kaffeeglas) ===== */
-function pinkFix(o){
+/* ===== ROSA-RESTE ENTFERNEN (Kiste, Boss, Kaffeeglas, Bruecke) ===== */
+function pinkFix(o,loose){
  const c=o.canvas,w=c.width,h=c.height;
  const g=c.getContext('2d');
  let d;try{d=g.getImageData(0,0,w,h);}catch(e){return;}
  const p=d.data;
+ const rMin=loose?105:145, bMin=loose?52:90;
  for(let i=0;i<p.length;i+=4){
   const a=p[i+3];if(a<8)continue;
   const r=p[i],gg=p[i+1],b=p[i+2];
   const dg=r-gg,db=r-b,bg=Math.abs(b-gg);
-  if(r>145&&b>90&&dg>32&&db>32&&bg<30){
+  if(r>rMin&&b>bMin&&dg>30&&db>30&&bg<30){
    const k=Math.min(dg,db)-bg;
    if(k>=46){p[i+3]=0;continue;}
    const t=Math.max(0,Math.min(1,(46-k)/46));
@@ -470,7 +471,8 @@ function pinkFix(o){
  if(x1>=0)o.bb={x:x0,y:y0,w:x1-x0+1,h:y1-y0+1};
 }
 function pinkRun(){
- ['crate','ginger','boss','wcoffee'].forEach(k=>{(SPR[k]||[]).forEach(pinkFix);});
+ ['crate','ginger','boss','wcoffee'].forEach(k=>{(SPR[k]||[]).forEach(o=>pinkFix(o,false));});
+ (SPR.wbr||[]).forEach(o=>pinkFix(o,true));
 }
 
 let AC=null,noiseBuf=null,voices=0;
@@ -1254,20 +1256,20 @@ function winterStep(){
  for(const s of snows){
   if(s.dead)continue;
   const dx=(pl.x+pl.w/2)-(s.x+s.w/2);
-  const sameTier=Math.abs((pl.y+pl.h)-(s.y+s.h))<170;
+  const sameTier=Math.abs((pl.y+pl.h)-(s.y+s.h))<190;
 
   if(s.fuse<=0){
    s.dir=Math.sign(dx)||s.dir;
-   const near=Math.abs(dx)<76;
-   if(!near){
-    s.x+=s.dir*1.35;
+   const near=Math.abs(dx)<150;
+   if(Math.abs(dx)>110){
+    s.x+=s.dir*2.3;
     if(s.x<s.left){s.x=s.left;s.dir=1;}
     if(s.x+s.w>s.right){s.x=s.right-s.w;s.dir=-1;}
    }
    if(near&&sameTier&&pl.hurt<=0&&s.stage>=2){
     if(--s.cd<=0){
-     s.cd=(s.stage===3?68:78);
-     balls.push({x:s.x+s.w/2,y:s.y+14,vx:s.dir*(s.stage===3?4.4:4.6),vy:-2.5,r:8});
+     s.cd=(s.stage===3?42:52);
+     balls.push({x:s.x+s.w/2,y:s.y+14,vx:s.dir*(s.stage===3?5.8:6.1),vy:-3.3,r:9});
      sfx('throw');
     }
    }
@@ -1278,7 +1280,7 @@ function winterStep(){
     s.dead=true;shake=16;sfx('boom');
     burst(s.x+s.w/2,s.y+10,26,'#fff');
     const ex=s.x+s.w/2;
-    if(Math.abs((pl.x+pl.w/2)-ex)<130&&Math.abs((pl.y+pl.h)-(s.y+s.h))<130)hurt();
+    if(Math.abs((pl.x+pl.w/2)-ex)<150&&Math.abs((pl.y+pl.h)-(s.y+s.h))<150)hurt();
     if(L.pit&&grateOn&&ex>L.pit[0]-30&&ex<L.pit[1]+30)breakGrate();
     else if(L.boss&&L.noCookie&&grateOn&&snowRespawn===0)snowRespawn=150;
    }
@@ -1286,18 +1288,18 @@ function winterStep(){
   if(!s.dead&&pl.vy>0&&pl.x+pl.w>s.x+6&&pl.x<s.x+s.w-6&&pl.y+pl.h>s.y&&pl.y+pl.h<s.y+28){
    pl.vy=-11.5;pl.jumps=0;sfx('stomp');
    if(s.stage===3){
-    s.stage=2;s.h=54;s.y=gy-54;s.cd=36;
+    s.stage=2;s.h=54;s.y=gy-54;s.cd=26;
     burst(s.x+s.w/2,s.y+50,10,'#fff');
    } else if(s.stage===2){
-    s.stage=1;s.h=30;s.y=gy-30;s.fuse=120;
+    s.stage=1;s.h=30;s.y=gy-30;s.fuse=110;
     burst(s.x+s.w/2,s.y+26,10,'#fff');
    }
   }
  }
  for(let i=balls.length-1;i>=0;i--){
   const b=balls[i];
-  b.vy+=.3;b.x+=b.vx;b.y+=b.vy;
-  if(pl.hurt<=0&&hits(pl,{x:b.x-8,y:b.y-8,w:16,h:16})){
+  b.vy+=.26;b.x+=b.vx;b.y+=b.vy;
+  if(pl.hurt<=0&&hits(pl,{x:b.x-9,y:b.y-9,w:18,h:18})){
    balls.splice(i,1);burst(b.x,b.y,8,'#fff');hurt();continue;
   }
   let hitP=false;
@@ -1338,12 +1340,14 @@ function findHole(from){
 }
 
 function batGrab(b,px){
- b.mode='carry';carried=true;
  carryX=pl.x;carryY=pl.y;
+ b.mode='carry';carried=true;
+ b.x=pl.x-44;b.y=pl.y+pl.h+8;b.vx=1;
  b.hole=findHole(pl.x+pl.w/2);
  b.hold=1100;
  pl.hurt=Math.max(pl.hurt,8);
  sfx('stomp');
+ burst(px,pl.y+pl.h*.55,8,'#c98a5a');
  floatTxt(px,pl.y-20,'GESCHNAPPT!','#ffb3c7');
  shake=6;
 }
