@@ -1324,8 +1324,38 @@ function spawnBats(){
  const pos=[700,1650,2550,3450,4350];
  for(let i=0;i<pos.length;i++){
   bats.push({x:pos[i],y:640+((i*53)%80),w:66,h:58,vx:1,vy:0,t:i*1.6,
-   mode:'fly',cd:80+i*30,flap:0,fa:0,fade:undefined});
+   mode:'fly',cd:40+i*22,flap:0,fa:0,fade:undefined,hole:0,hold:0});
  }
+}
+
+function findHole(from){
+ const L=LEVELS[lvl];
+ const maxX=L?L.w-70:from+2200;
+ for(let x=from+24;x<maxX;x+=8){
+  if(!solidAt(x))return x;
+ }
+ return 0;
+}
+
+function batGrab(b,px){
+ b.mode='carry';carried=true;
+ carryX=pl.x;carryY=pl.y;
+ b.hole=findHole(pl.x+pl.w/2);
+ b.hold=1100;
+ pl.hurt=Math.max(pl.hurt,8);
+ sfx('stomp');
+ floatTxt(px,pl.y-20,'GESCHNAPPT!','#ffb3c7');
+ shake=6;
+}
+
+function batThrow(b){
+ carried=false;
+ b.mode='fly';b.y=Math.max(80,pl.y-170);b.cd=80;b.hole=0;batCd=45;
+ pl.x=Math.min(LEVELS[lvl].w-pl.w-20,Math.max(20,b.holeX-pl.w/2));
+ pl.y+=8;
+ pl.grounded=false;pl.vy=9;
+ floatTxt(pl.x+pl.w/2,pl.y-20,'REIN!','#ffd86b');
+ sfx('throw');
 }
 
 function batUpdate(){
@@ -1342,61 +1372,59 @@ function batUpdate(){
 
   if(b.mode==='fly'){
    b.fa=0;
-   if(Math.abs(dx)<560){b.x+=Math.sign(dx)*1.4;b.y+=Math.sign(dy)*.9;}
+   if(Math.abs(dx)<1000){
+    b.x+=Math.sign(dx)*2.3;
+    b.y+=Math.sign(dy)*1.4;
+   }
    b.y+=Math.sin(b.t)*.7;
    b.vx=Math.sign(dx)||1;
    b.cd--;
-   if(b.cd<=0&&Math.abs(dx)<330&&Math.abs(dy)<260&&batCd<=0){
-    b.mode='dive';b.dvx=0;b.dvy=0;b.cd=200;sfx('swing');
+   if(b.cd<=0&&Math.abs(dx)<460&&Math.abs(dy)<320&&batCd<=0&&!carried){
+    b.mode='dive';b.dvx=Math.sign(dx)*2.4;b.dvy=0;b.cd=260;sfx('swing');
    }
   }
   else if(b.mode==='dive'){
    b.fa=2;
-   const len=Math.hypot(dx,dy)||1;
-   b.dvx+=dx/len*.6;b.dvy+=dy/len*.6;
-   b.dvx*=.955;b.dvy*=.955;
+   const tx=px+pl.vx*7, ty=py+pl.vy*4;
+   const ex=tx-b.x, ey=ty-b.y;
+   const len=Math.hypot(ex,ey)||1;
+   b.dvx+=ex/len*.85;b.dvy+=ey/len*.85;
+   b.dvx*=.95;b.dvy*=.95;
    b.x+=b.dvx;b.y+=b.dvy;
    b.vx=b.dvx;
    b.cd--;
-   if(Math.abs(px-b.x)<38&&Math.abs(py-b.y)<46){
-    if(!carried&&pl.vy>0&&bottom-16<b.y-b.h+34){
+   if(Math.abs(px-b.x)<48&&Math.abs(py-b.y)<58){
+    if(!carried&&pl.vy>0&&bottom-18<b.y-b.h+38){
      b.mode='dead';b.fade=1;sfx('bosshit');
      burst(b.x,b.y-b.h/2,16,'#c98a5a');
      floatTxt(b.x,b.y-b.h-10,'BESIEGT!','#ffd86b');
      pl.vy=-13;pl.jumps=0;
      continue;
     }
-    if(!carried&&batCd<=0){
-     b.mode='carry';carried=true;
-     carryX=pl.x;carryY=pl.y;
-     sfx('stomp');
-     floatTxt(px,pl.y-18,'GESCHNAPPT!','#ffb3c7');
-    }
+    if(!carried&&batCd<=0)batGrab(b,px);
    }
-   if(b.cd<=0||b.y>gy+120){b.mode='fly';b.y=Math.max(80,gy-260);b.cd=90;}
+   if(b.mode==='dive'&&(b.cd<=0||b.y>gy+150)){
+    b.mode='fly';b.y=Math.max(80,gy-320);b.cd=60;
+   }
   }
   else if(b.mode==='carry'){
    b.fa=2;
-   carryX+=3.6;
+   carryX+=5.2;
    pl.x=carryX;pl.y=carryY;
    pl.vx=0;pl.vy=0;pl.grounded=true;pl.face=1;
-   pl.hurt=Math.max(pl.hurt,5);
-   b.x=pl.x-42;b.y=pl.y+pl.h+6;
+   pl.hurt=Math.max(pl.hurt,8);
+   b.x=pl.x-44;b.y=pl.y+pl.h+8;
    b.vx=1;
-   let hole=0;
-   const maxX=(LEVELS[lvl]&&LEVELS[lvl].w)||pl.x+1400;
-   for(let s=30;s<1300;s+=8){
-    const q=pl.x+pl.w/2+s;
-    if(q>maxX-40)break;
-    if(!solidAt(q)){hole=q;break;}
-   }
-   if(!hole){
-    carried=false;b.mode='fly';b.y=Math.max(80,pl.y-170);b.cd=150;batCd=90;pl.vy=2;
-   } else if(pl.x+pl.w/2>=hole-8){
-    carried=false;b.mode='fly';b.y=Math.max(80,pl.y-160);b.cd=150;batCd=90;
-    pl.x=hole-pl.w/2;pl.grounded=false;pl.vy=8;
-    floatTxt(pl.x+pl.w/2,pl.y-18,'REIN!','#ffd86b');
-    sfx('throw');
+   b.hold--;
+   if(!b.hole)b.hole=findHole(pl.x+pl.w/2);
+   const reached=b.hole&&pl.x+pl.w/2>=b.hole-6;
+   if(reached){
+    b.holeX=b.hole;
+    batThrow(b);
+   } else if(!b.hole||b.hold<=0||pl.x+pl.w>LEVELS[lvl].w-40){
+    carried=false;
+    b.mode='fly';b.y=Math.max(80,pl.y-170);b.cd=90;b.hole=0;batCd=60;
+    pl.vy=3;pl.grounded=false;
    }
   }
  }
