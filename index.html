@@ -7,10 +7,10 @@
 <title>Bierjagd</title>
 <style>
 *{box-sizing:border-box}
-html,body{margin:0;height:100%;background:#2b0620;overflow:hidden;overscroll-behavior:none;touch-action:none;
+html,body{margin:0;height:100%;background:#000;overflow:hidden;overscroll-behavior:none;touch-action:none;
  font-family:system-ui,-apple-system,sans-serif;user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent}
 #stage{position:fixed;inset:0;display:grid;place-items:center}
-canvas{width:min(100%,calc(100vh * 16 / 9));height:auto;aspect-ratio:16/9;display:block;background:#2b0620}
+canvas{width:min(100%,calc(100vh * 16 / 9));height:auto;aspect-ratio:16/9;display:block;background:#000}
 .btn{position:fixed;bottom:max(14px,env(safe-area-inset-bottom));width:76px;height:76px;border-radius:20px;
  background:rgba(255,255,255,.14);border:2px solid rgba(255,255,255,.32);color:#fff;font-size:28px;font-weight:800;
  display:flex;align-items:center;justify-content:center;z-index:5}
@@ -63,6 +63,7 @@ const cookieBtn=document.getElementById('cookie'),shieldBtn=document.getElementB
 const slideBtn=document.getElementById('slide'),throwBtn=document.getElementById('throw');
 const W=960,H=540,GRAV=.85,MAXFALL=17,MOVE=4.4,JUMPV=-14.6,DJUMPV=-12.6;
 const GROUND_Y=460,GND_H=80,PLAT_H=22;
+const SPLASH_MS=10000;
 let RES=1,errMsg='';
 addEventListener('error',e=>{errMsg=(e.message||'Fehler')+' @'+(e.lineno||0);});
 
@@ -293,6 +294,7 @@ const SRC={
  qua1:[{f:'sprites/qua1.png',id:'AYw8a6zsV6lqy3.0'}],
  qua2:[{f:'sprites/qua2.png',id:'kixJlUQl_WvdSo.0'}],
  flasche:[{f:'sprites/flasche.png',id:'YUGDSz7QomCiPY.1'}],
+ logo:[{f:'sprites/logo.png',id:'NMWHH2aGYawvhG.0'}],
  snow1:[{f:'sprites/sn1.png',id:'2NkvAF7G3QuCpO.1'}],
  snow2:[{f:'sprites/sn2.png',id:'2NkvAF7G3QuCpO.2'}],
  snow3:[{f:'sprites/sn3.png',id:'2NkvAF7G3QuCpO.3'}],
@@ -323,11 +325,11 @@ const SRC={
  flag:[{f:'sprites/flag.png',id:'3n7xPgAHbFSnMk.0'}]
 };
 const SPR={player:[],boss:[],ginger:[],enemy:[],atk:[],bat:[],slide:[],swim1:[],swim2:[],uwbg:[],
- netz:[],gefangen:[],qua1:[],qua2:[],flasche:[],snow1:[],snow2:[],snow3:[],
+ netz:[],gefangen:[],qua1:[],qua2:[],flasche:[],logo:[],snow1:[],snow2:[],snow3:[],
  wbg:[],wslab:[],wpine:[],wpal:[],wice:[],wcoffee:[],wbr:[],wdoor:[],wlan:[],wsign:[],
  kbg:[],bbar:[],mmenu:[],plat:[],gnd:[],crate:[],bier:[],bblock:[],wheizen:[],cookie:[],hand:[],bbroken:[],
  door:[],doorbonus:[],flag:[]};
-const NOKEY=['kbg','bbar','mmenu','uwbg'];
+const NOKEY=['kbg','bbar','mmenu','uwbg','logo'];
 const MAGKEY=['plat','gnd','crate','door','doorbonus','flag','bat','swim1','swim2','netz','gefangen','qua1','qua2','flasche'];
 
 function rawLoad(e){
@@ -698,7 +700,8 @@ const UNLOCK_MAX=LEVELS.length-2;
 const TREES_W=[980,1300,1500,2600,3550,4350,5100,5900,6100];
 const DROP_TREES=[1300,5100];
 
-let state='menu',lvl=0,beers=0,lives=3,livesMax=3,ready=false,best=0,lock=0,cheatMsg=0;
+let state='splash',lvl=0,beers=0,lives=3,livesMax=3,ready=false,best=0,lock=0,cheatMsg=0;
+let splashT=0;
 let cine=0,cineT=0,cineTarget=560;
 let menuSel=0,levelSel=0;
 let pl,cam={x:0,y:0},boss,parts=[],floats=[],shake=0,tick=0,goal=null;
@@ -956,6 +959,7 @@ addEventListener('keydown',e=>{
  if(['ArrowLeft','ArrowRight','ArrowUp','ArrowDown','Space','KeyA','KeyD','KeyW','KeyE','KeyX','KeyQ','KeyS','KeyF'].includes(e.code))e.preventDefault();
  if(e.repeat)return;
  startMusic();
+ if(state==='splash'){skipSplash();return;}
  if(e.code==='Escape'){
   if(state==='play'){state='pause';stopMusic();syncSys();return;}
   if(state==='pause'){state='play';startMusic();syncSys();return;}
@@ -1005,6 +1009,7 @@ bindBtn(slideBtn,()=>{startMusic();startSlide();});
 cvs.addEventListener('pointerdown',e=>{
  e.preventDefault();
  startMusic();
+ if(state==='splash'){skipSplash();return;}
  const r=cvs.getBoundingClientRect();
  const x=(e.clientX-r.left)*(W/r.width);
  const y=(e.clientY-r.top)*(H/r.height);
@@ -1050,6 +1055,12 @@ cvs.addEventListener('pointerdown',e=>{
  if(state==='play'&&glassBubble){dismissGlass();return;}
  doJump();
 });
+
+function skipSplash(){
+ if(state!=='splash')return;
+ if(splashT<700)return;
+ splashT=SPLASH_MS+1;
+}
 
 function menuAction(id){
  sfx('click');
@@ -1816,6 +1827,12 @@ function update(){
  }
  for(let i=shards.length-1;i>=0;i--){
   if(--shards[i].life<=0)shards.splice(i,1);
+ }
+
+ if(state==='splash'){
+  splashT+=16.667;
+  if(splashT>=SPLASH_MS&&ready){state='menu';splashT=0;syncSys();startMusic();}
+  return;
  }
 
  if(state!=='play')return;
@@ -3376,6 +3393,27 @@ function drawHUD(){
  ctx.textAlign='left';
 }
 
+function drawSplash(){
+ ctx.fillStyle='#000';ctx.fillRect(0,0,W,H);
+ const f=spr('logo',0);
+ if(f){
+  const t=splashT/SPLASH_MS;
+  let a=1;
+  if(t<.08)a=t/.08;
+  else if(t>.93)a=Math.max(0,(1-t)/.07);
+  ctx.globalAlpha=a;
+  ctx.drawImage(f.canvas,f.bb.x,f.bb.y,f.bb.w,f.bb.h,0,0,W,H);
+  ctx.globalAlpha=1;
+ }
+ if(!ready){
+  ctx.fillStyle='rgba(255,255,255,.45)';ctx.font='bold 13px system-ui';ctx.textAlign='center';
+  ctx.fillText('lädt ...',W/2,H-22);ctx.textAlign='left';
+ } else if(splashT>1200){
+  ctx.fillStyle='rgba(255,255,255,.3)';ctx.font='bold 13px system-ui';ctx.textAlign='center';
+  ctx.fillText('Tippen = weiter',W/2,H-22);ctx.textAlign='left';
+ }
+}
+
 function overlay(a,b,c){
  ctx.fillStyle='rgba(20,2,16,.78)';ctx.fillRect(0,0,W,H);
  ctx.textAlign='center';
@@ -3430,6 +3468,7 @@ function drawScore(){
 
 function render(){
  ctx.setTransform(RES,0,0,RES,0,0);
+ if(state==='splash'){drawSplash();return;}
  ctx.save();
  if(shake>.5){const s=shake;ctx.translate((Math.random()-.5)*s,(Math.random()-.5)*s);}
  drawBG();
