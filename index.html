@@ -22,6 +22,10 @@ canvas{width:min(100%,calc(100vh * 16 / 9));height:auto;aspect-ratio:16/9;displa
  width:108px;height:52px;font-size:13px;letter-spacing:.5px;display:none;
  background:rgba(120,190,255,.26);border-color:rgba(190,230,255,.65)}
 #slide.on{display:flex}
+#throw{right:max(14px,env(safe-area-inset-right));bottom:calc(max(14px,env(safe-area-inset-bottom)) + 84px);
+ width:108px;height:52px;font-size:15px;letter-spacing:1px;display:none;
+ background:rgba(120,255,190,.24);border-color:rgba(180,255,220,.65)}
+#throw.on{display:flex}
 #cookie{right:calc(max(14px,env(safe-area-inset-right)) + 116px);width:76px;font-size:12px;
  display:none;background:rgba(201,133,47,.32);border-color:rgba(255,214,140,.6)}
 #cookie.on{display:flex}
@@ -43,6 +47,7 @@ canvas{width:min(100%,calc(100vh * 16 / 9));height:auto;aspect-ratio:16/9;displa
 <div class="btn" id="br">&#9654;</div>
 <div class="btn" id="jump">SPRUNG</div>
 <div class="btn" id="slide">RUTSCHEN</div>
+<div class="btn" id="throw">WURF</div>
 <div class="btn" id="cookie">COOKIE</div>
 <div class="btn" id="shield">SCHUTZ</div>
 <div class="sys" id="pauseBtn">II</div>
@@ -55,7 +60,7 @@ const FB={apiKey:'HIER_API_KEY',projectId:'HIER_PROJECT_ID'};
 const cvs=document.getElementById('c'),ctx=cvs.getContext('2d');
 const pauseBtn=document.getElementById('pauseBtn'),menuBtn=document.getElementById('menuBtn');
 const cookieBtn=document.getElementById('cookie'),shieldBtn=document.getElementById('shield');
-const slideBtn=document.getElementById('slide');
+const slideBtn=document.getElementById('slide'),throwBtn=document.getElementById('throw');
 const W=960,H=540,GRAV=.85,MAXFALL=17,MOVE=4.4,JUMPV=-14.6,DJUMPV=-12.6;
 const GROUND_Y=460,GND_H=80,PLAT_H=22;
 let RES=1,errMsg='';
@@ -287,6 +292,7 @@ const SRC={
  gefangen:[{f:'sprites/gefangen.png',id:'cnB5ZsLoOA6Q_J.2'}],
  qua1:[{f:'sprites/qua1.png',id:'AYw8a6zsV6lqy3.0'}],
  qua2:[{f:'sprites/qua2.png',id:'kixJlUQl_WvdSo.0'}],
+ flasche:[{f:'sprites/flasche.png',id:'YUGDSz7QomCiPY.1'}],
  snow1:[{f:'sprites/sn1.png',id:'2NkvAF7G3QuCpO.1'}],
  snow2:[{f:'sprites/sn2.png',id:'2NkvAF7G3QuCpO.2'}],
  snow3:[{f:'sprites/sn3.png',id:'2NkvAF7G3QuCpO.3'}],
@@ -317,12 +323,12 @@ const SRC={
  flag:[{f:'sprites/flag.png',id:'3n7xPgAHbFSnMk.0'}]
 };
 const SPR={player:[],boss:[],ginger:[],enemy:[],atk:[],bat:[],slide:[],swim1:[],swim2:[],uwbg:[],
- netz:[],gefangen:[],qua1:[],qua2:[],snow1:[],snow2:[],snow3:[],
+ netz:[],gefangen:[],qua1:[],qua2:[],flasche:[],snow1:[],snow2:[],snow3:[],
  wbg:[],wslab:[],wpine:[],wpal:[],wice:[],wcoffee:[],wbr:[],wdoor:[],wlan:[],wsign:[],
  kbg:[],bbar:[],mmenu:[],plat:[],gnd:[],crate:[],bier:[],bblock:[],wheizen:[],cookie:[],hand:[],bbroken:[],
  door:[],doorbonus:[],flag:[]};
 const NOKEY=['kbg','bbar','mmenu','uwbg'];
-const MAGKEY=['plat','gnd','crate','door','doorbonus','flag','bat','swim1','swim2','netz','gefangen','qua1','qua2'];
+const MAGKEY=['plat','gnd','crate','door','doorbonus','flag','bat','swim1','swim2','netz','gefangen','qua1','qua2','flasche'];
 
 function rawLoad(e){
  return new Promise(res=>{
@@ -551,7 +557,8 @@ function sfx(t){
   grate:[180,60,.5,'square',.2],coffee:[420,120,.4,'sawtooth',.16],
   grow:[300,900,.6,'triangle',.15],push:[520,760,.06,'square',.1],
   fuse:[1100,900,.08,'square',.09],bubble:[700,1400,.12,'sine',.09],
-  net:[380,1100,.28,'sawtooth',.13],zap:[1400,320,.16,'square',.11]}[t];
+  net:[380,1100,.28,'sawtooth',.13],zap:[1400,320,.16,'square',.11],
+  smash:[900,180,.22,'square',.13]}[t];
  if(P)blip(P[0],P[2],P[3],P[4]);
 }
 
@@ -718,6 +725,7 @@ try{unlocked=Math.max(0,Math.min(UNLOCK_MAX,+(localStorage.getItem('bj_prog2')||
 
 let bats=[],carried=false,carryX=0,carryY=0,batCd=0;
 let uwBub=[],uwScroll=0,uwNets=[],uwJel=[],uwCaught=null;
+let uwThrown=[],throwCd=0;
 
 function fmtTime(ms){
  const t=Math.max(0,Math.floor(ms/1000));
@@ -802,6 +810,7 @@ function syncSys(){
  cookieBtn.classList.toggle('on', on && state==='play' && !!(LEVELS[lvl]&&LEVELS[lvl].boss) && !LEVELS[lvl].noCookie);
  shieldBtn.classList.toggle('on', on && state==='play' && shieldCharge>0);
  slideBtn.classList.toggle('on', on && state==='play' && !!(LEVELS[lvl]&&LEVELS[lvl].winter&&LEVELS[lvl].boss));
+ throwBtn.classList.toggle('on', on && state==='play' && !!(LEVELS[lvl]&&LEVELS[lvl].under));
 }
 function toMenu(){
  state='menu';
@@ -809,6 +818,7 @@ function toMenu(){
  plats=[];parts.length=0;floats.length=0;steam.length=0;
  cookieList=[];bottleList=[];shards=[];ices=[];balls=[];snows=[];enemyList=[];
  bats=[];carried=false;uwBub=[];uwScroll=0;uwNets=[];uwJel=[];uwCaught=null;
+ uwThrown=[];throwCd=0;
  boss=null;
  syncSys();
  startMusic();
@@ -825,6 +835,7 @@ menuBtn.addEventListener('pointerdown',e=>{
 });
 cookieBtn.addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();startMusic();throwCookie();});
 shieldBtn.addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();startMusic();useShield();});
+throwBtn.addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();startMusic();throwBottle();});
 
 function resetPlayer(x){pl={x,y:GROUND_Y-72,w:38,h:72,vx:0,vy:0,grounded:false,jumps:0,face:1,anim:0,hurt:0,land:0,alive:true,ride:null};}
 function addSnow(x,l,r,gy){snows.push({x,y:gy-74,w:44,h:74,stage:3,dir:-1,left:l,right:r,cd:70,dead:false,fuse:0});}
@@ -865,6 +876,7 @@ function startLevel(i,spawnX){
  grateOn=false;snowRespawn=0;bossPhase='lure';surviveT=0;growT=0;sumoMeter=0;sumoShake=0;slideT=0;slideCd=0;sinkT=0;
  cine=0;cineT=0;cineTarget=560;
  bats=[];carried=false;batCd=0;uwBub=[];uwScroll=0;uwNets=[];uwJel=[];uwCaught=null;
+ uwThrown=[];throwCd=0;
  let pid=0;
  L.g.forEach(s=>{
   const w=Math.max(60,(s[1]-s[0])-(L.boss?0:D.shrink));
@@ -941,7 +953,7 @@ function newGame(){ beers=0; playMs=0; lives=livesMax=DIFFS[diff].lives; shieldC
 
 const setKey=(k,v)=>{keys[k]=v;};
 addEventListener('keydown',e=>{
- if(['ArrowLeft','ArrowRight','ArrowUp','ArrowDown','Space','KeyA','KeyD','KeyW','KeyE','KeyX','KeyQ','KeyS'].includes(e.code))e.preventDefault();
+ if(['ArrowLeft','ArrowRight','ArrowUp','ArrowDown','Space','KeyA','KeyD','KeyW','KeyE','KeyX','KeyQ','KeyS','KeyF'].includes(e.code))e.preventDefault();
  if(e.repeat)return;
  startMusic();
  if(e.code==='Escape'){
@@ -973,6 +985,7 @@ addEventListener('keydown',e=>{
  if(e.code==='KeyE'||e.code==='KeyX')throwCookie();
  if(e.code==='KeyQ')useShield();
  if(e.code==='KeyS')startSlide();
+ if(e.code==='KeyF')throwBottle();
  if(e.code==='Enter'&&state!=='play')doJump();
 });
 addEventListener('keyup',e=>{
@@ -1164,6 +1177,37 @@ function throwCookie(){
  cookieCd=15;
  cookieList.push({x:pl.x+pl.w/2+pl.face*16,y:pl.y+pl.h*.42,vx:pl.face*9.6,vy:-1.1,rot:0,life:120,w:20,h:20});
  sfx('throw');
+}
+
+function throwBottle(){
+ if(state!=='play'||!pl||!pl.alive||!isUnder()||uwCaught)return;
+ if(throwCd>0||uwThrown.length>=4)return;
+ throwCd=30;
+ uwThrown.push({x:pl.x+pl.w/2+pl.face*14,y:pl.y+pl.h*.5,vx:pl.face*9.2,rot:0,life:110});
+ sfx('throw');
+ burst(pl.x+pl.w/2+pl.face*14,pl.y+pl.h*.5,4,'#bfe9ff');
+}
+
+function uwThrowStep(){
+ if(throwCd>0)throwCd--;
+ for(let i=uwThrown.length-1;i>=0;i--){
+  const b=uwThrown[i];
+  b.x+=b.vx;b.rot+=.42;b.life--;
+  let hit=false;
+  for(let k=uwJel.length-1;k>=0;k--){
+   const j=uwJel[k];
+   if(hits({x:b.x-13,y:b.y-13,w:26,h:26},{x:j.x+10,y:j.y+12,w:j.w-20,h:j.h-18})){
+    uwJel.splice(k,1);
+    burst(j.x+j.w/2,j.y+j.h/2,18,'#ff9ad0');
+    burst(b.x,b.y,8,'#8fe0b0');
+    floatTxt(j.x+j.w/2,j.y-10,'PLATSCH!','#ff9ad0');
+    sfx('smash');
+    hit=true;
+    break;
+   }
+  }
+  if(hit||b.life<=0||b.x<cam.x-90||b.x>cam.x+W+90)uwThrown.splice(i,1);
+ }
 }
 
 function burst(x,y,n,c){
@@ -1538,6 +1582,7 @@ function uwReset(){
  for(const n of uwNets){n.caught=false;n.y=n.by;}
  for(const j of uwJel){j.x=j.bx;j.y=j.by;j.agg=false;}
  uwBub=[];
+ uwThrown=[];throwCd=0;
  bottleList=[];ices=[];balls=[];shards=[];
 }
 
@@ -1669,6 +1714,19 @@ function drawUW(){
    ctx.beginPath();ctx.arc(x+j.w/2,j.y+j.h*.4,j.w*.5,Math.PI,0);ctx.fill();
   }
  }
+ for(const b of uwThrown){
+  const x=b.x-cam.x;
+  if(x<-70||x>W+70)continue;
+  ctx.save();
+  ctx.translate(x,b.y);
+  ctx.rotate(b.rot);
+  const ok=blit('flasche',-17,-32,34,64)||blit('bbroken',-15,-30,30,60);
+  if(!ok){
+   ctx.fillStyle='#2f8f4f';rr(-7,-22,14,44,5);ctx.fill();
+   ctx.strokeStyle='#12331d';ctx.lineWidth=2.5;rr(-7,-22,14,44,5);ctx.stroke();
+  }
+  ctx.restore();
+ }
 }
 
 function drawCaught(){
@@ -1771,6 +1829,7 @@ function update(){
  const L=LEVELS[lvl];
  const gy=L.gy||GROUND_Y;
  if(L.under)waterStep();
+ if(L.under)uwThrowStep();
 
  if(bossPhase==='survive'){
   surviveT--;
@@ -3301,7 +3360,7 @@ function drawHUD(){
  }
  if(LEVELS[lvl]&&LEVELS[lvl].under){
   ctx.textAlign='center';ctx.fillStyle='rgba(200,240,255,.8)';ctx.font='bold 14px system-ui';
-  ctx.fillText('SPRUNG GEDRÜCKT HALTEN = HOCHSCHWIMMEN  ·  NETZE UND QUELLEN MEIDEN',W/2,H-24);
+  ctx.fillText('SPRUNG HALTEN = HOCHSCHWIMMEN  ·  WURF = FLASCHE  ·  NETZE MEIDEN',W/2,H-24);
   ctx.textAlign='left';
  }
  if(shieldT>0){
