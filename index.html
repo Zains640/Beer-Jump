@@ -434,7 +434,7 @@ function keyOut(img,mag){
  };
  pass(80);pass(80);
 
- for(let i=0;i<p.length;i+=4)if(p[i+3]<55)p[i+3]=0;
+ for(let i=0;i<p.length;i+=4)if(p[i+3]<55)p[i*4+3]=0;
  g.putImageData(d,0,0);
 
  let x0=1e9,y0=1e9,x1=-1,y1=-1;
@@ -717,6 +717,7 @@ let grateOn=false,snowRespawn=0;
 let slideT=0,slideCd=0,slideDir=1,slideH0=72;
 let bossPhase='lure',surviveT=0,growT=0,sumoMeter=0,sumoShake=0;
 let sinkT=0,sinkCamX=0;
+let quitting=0,quitT=0;
 const steam=[];
 const PALTEX={};
 let playerName='',onlineScores=[],onlineLoading=false,onlineErr='',boardTab='local';
@@ -1076,7 +1077,7 @@ function askCheat(){
  try{p=prompt('Passwort eingeben:')||'';}catch(e){}
  if(p.trim().toLowerCase()==='chleo'){
   unlocked=UNLOCK_MAX;
-  try{localStorage.setItem('bj_prog2',String(UNLOCK_MAX));}catch(e){}
+ try{localStorage.setItem('bj_prog2',String(UNLOCK_MAX));}catch(e){}
   cheatMsg=200;
   sfx('cheat');
  } else {
@@ -1087,13 +1088,25 @@ function askCheat(){
  syncSys();
 }
 
-async function quitApp(){
+/* ===== APP WIRKLICH BEENDEN ===== */
+function quitApp(){
+ if(quitting)return;
+ quitting=1;quitT=0;
+ stopMusic();
+ syncSys();
+ setTimeout(doQuit,300);
+}
+async function doQuit(){
  try{
-  if(window.Capacitor&&Capacitor.Plugins&&Capacitor.Plugins.App){await Capacitor.Plugins.App.exitApp();return;}
-  if(navigator.app&&navigator.app.exitApp){navigator.app.exitApp();return;}
-  window.close();
-  if(!document.hidden)alert('Zum Schliessen die Uebersicht-Taste nutzen.');
- }catch(e){window.close();}
+  const A=window.Capacitor&&window.Capacitor.Plugins&&window.Capacitor.Plugins.App;
+  if(A&&A.exitApp){await A.exitApp();return;}
+ }catch(e){}
+ try{ if(navigator.app&&navigator.app.exitApp){navigator.app.exitApp();return;} }catch(e){}
+ try{ if(window.Android&&window.Android.finish){window.Android.finish();return;} }catch(e){}
+ try{ if(window.AndroidBridge&&window.AndroidBridge.postMessage){window.AndroidBridge.postMessage('exit');return;} }catch(e){}
+ try{ if(window.Capacitor&&window.Capacitor.Plugins&&window.Capacitor.Plugins.App&&window.Capacitor.Plugins.App.closeApp){window.Capacitor.Plugins.App.closeApp();return;} }catch(e){}
+ try{ window.close(); }catch(e){}
+ try{ if(window.navigator&&window.navigator.app&&window.navigator.app.exitApp)window.navigator.app.exitApp(); }catch(e){}
 }
 
 function useShield(){
@@ -2241,10 +2254,16 @@ function update(){
  cam.y+=(ty-cam.y)*.2;
 }
 
-/* ===== MUSIK-ERZEUGER (im Spiel generierte WAV-Puffer) ===== */
+/* ===== MUSIK: DATEIEN + SYNTH-FALLBACK ===== */
 const MCACHE={};
-let mCtx=null,mGain=null,mSrc=null,mCur='';
-const MLEVEL=['keller','keller','keller','keller','keller','boss','leb','boss','under','keller'];
+let mCtx=null,mGain=null,mSrc=null,mCur='',mEl=null;
+const MLEVEL=['keller','keller','keller','keller','keller','boss','schnee','schnee','wasser','keller'];
+const MUSIC={
+ pub:{file:'sprites/pub.mp3',vol:.32,fb:'keller'},
+ schnee:{file:'sprites/schnee.mp3',vol:.28,fb:'leb'},
+ wasser:{file:'sprites/wasser.mp3',vol:.26,fb:'under'}
+};
+const mEls={},mFail={};
 const NF=n=>440*Math.pow(2,(n-69)/12);
 
 function mAdd(d,sr,t,dur,freq,type,vol){
@@ -2355,26 +2374,68 @@ function getBuf(name){
  MCACHE[name]=buf;
  return buf;
 }
+
+function musicEl(k){
+ if(mEls[k])return mEls[k];
+ const el=new Audio(MUSIC[k].file);
+ el.loop=true;el.preload='auto';el.volume=0;el._k=k;
+ el.addEventListener('error',()=>{
+  mFail[k]=true;
+  if(mCur===k){stopTrack();playSynth(MUSIC[k].fb);}
+ });
+ mEls[k]=el;
+ return el;
+}
+function fadeEl(el,to,ms,done){
+ const from=el.volume,t0=performance.now();
+ (function f(){
+  const k=Math.min(1,(performance.now()-t0)/ms);
+  el.volume=Math.max(0,Math.min(1,from+(to-from)*k));
+  if(k<1)requestAnimationFrame(f);else if(done)done();
+ })();
+}
 function stopTrack(){
- if(mSrc){try{mSrc.stop();mSrc.disconnect();}catch(e){}mSrc=null;}
+ const e=mEl;mEl=null;
+ if(e)fadeEl(e,0,500,()=>{if(mCur!==e._k)try{e.pause();}catch(x){}});
+ if(mSrc){try{mSrc.stop();mSrc.disconnect();}catch(x){}mSrc=null;}
  mCur='';
 }
-function playTrack(name){
- if(!musicOn||!name)return;
+function playSynth(name){
  let a;try{a=ensureAC();}catch(e){return;}
  if(!mGain){mGain=a.createGain();mGain.gain.value=.34;mGain.connect(a.destination);}
- if(mCur===name&&mSrc)return;
- stopTrack();
  const buf=getBuf(name);
  if(!buf)return;
  try{
   const s=a.createBufferSource();
   s.buffer=buf;s.loop=true;s.connect(mGain);s.start();
-  mSrc=s;mCur=name;
+  mSrc=s;
  }catch(e){}
 }
-startMusic=function(){ if(!musicOn)return; playTrack(state==='play'?(MLEVEL[lvl]||'keller'):'keller'); };
+function playTrack(name){
+ if(!musicOn||!name)return;
+ if(mCur===name&&(mEl||mSrc))return;
+ stopTrack();
+ mCur=name;
+ const cfg=MUSIC[name];
+ if(cfg&&!mFail[name]){
+  const el=musicEl(name);
+  el.volume=0;
+  const p=el.play();
+  if(p&&p.catch)p.catch(()=>{});
+  fadeEl(el,cfg.vol,900);
+  mEl=el;
+  return;
+ }
+ playSynth(cfg?cfg.fb:name);
+}
+startMusic=function(){
+ if(!musicOn)return;
+ playTrack(state==='play'?(MLEVEL[lvl]||'keller'):'pub');
+};
 stopMusic=function(){ stopTrack(); };
+document.addEventListener('pointerdown',()=>{
+ if(musicOn&&mCur&&mEl&&mEl.paused){const p=mEl.play();if(p&&p.catch)p.catch(()=>{});}
+},true);
 
 function hurt(fell){
  if(pl.hurt>0&&!fell)return;
@@ -3466,6 +3527,26 @@ function drawScore(){
  ctx.textAlign='left';
 }
 
+function drawQuit(){
+ quitT++;
+ const a=Math.min(1,quitT/20);
+ ctx.fillStyle='rgba(0,0,0,'+(0.5+0.5*a).toFixed(3)+')';
+ ctx.fillRect(0,0,W,H);
+ const f=spr('logo',0);
+ ctx.globalAlpha=a*.9;
+ if(f)ctx.drawImage(f.canvas,f.bb.x,f.bb.y,f.bb.w,f.bb.h,W/2-170,H/2-200,340,190);
+ ctx.globalAlpha=a;
+ ctx.textAlign='center';
+ ctx.fillStyle='#fff';ctx.font='bold 26px system-ui';
+ ctx.fillText('BIS BALD',W/2,H/2+40);
+ if(quitT>110){
+  ctx.fillStyle='rgba(255,255,255,.5)';ctx.font='bold 14px system-ui';
+  ctx.fillText('Falls die App noch offen ist: Übersicht-Taste',W/2,H/2+78);
+ }
+ ctx.textAlign='left';
+ ctx.globalAlpha=1;
+}
+
 function render(){
  ctx.setTransform(RES,0,0,RES,0,0);
  if(state==='splash'){drawSplash();return;}
@@ -3587,6 +3668,7 @@ function render(){
   ctx.fillStyle='#ffdd66';ctx.font='bold 15px monospace';
   ctx.fillText('FEHLER: '+errMsg.slice(0,110),12,H-22);
  }
+ if(quitting)drawQuit();
 }
 
 fit();
